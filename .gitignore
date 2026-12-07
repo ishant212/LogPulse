@@ -21,8 +21,8 @@ frontend/.env.local
 loghub-master/
 data/raw/*
 !data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+
+
 outputs/*
 !outputs/.gitkeep
 !outputs/README.md
