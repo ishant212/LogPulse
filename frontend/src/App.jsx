@@ -22,7 +22,7 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("explore");
-  const [profile, setProfile] = useState("openstack"); // "openstack" | "bosch"
+  const [profile, setProfile] = useState("raw"); // "raw" | "bosch"
   const [uploadOpen, setUploadOpen] = useState(false);
   const [health, setHealth] = useState({ status: "connecting", mock: true });
   const [overview, setOverview] = useState(null);
@@ -104,9 +104,9 @@ export default function App() {
           {/* Domain Topology Profile Switch */}
           <div className="hidden sm:flex items-center bg-[#121215] p-0.5 rounded-md border border-[#27272A]">
             <button
-              onClick={() => setProfile("openstack")}
+              onClick={() => setProfile("raw")}
               className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
-                profile === "openstack"
+                profile === "raw"
                   ? "bg-[#27272A] text-zinc-100"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
@@ -192,7 +192,16 @@ export default function App() {
           <AnomalyEvidence
             anomalies={anomalies}
             baselines={baselines}
+            overview={overview}
             mapService={mapService}
+            profile={profile}
+            onIncidentUpdated={(updated) =>
+              setAnomalies((prev) =>
+                prev.map((item) =>
+                  item.incident_id === updated.incident_id ? updated : item
+                )
+              )
+            }
           />
         )}
 

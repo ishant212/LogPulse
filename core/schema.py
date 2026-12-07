@@ -202,6 +202,7 @@ class PipelineResult(BaseModel):
     clean_logs_path: Optional[str] = Field(default=None)
     window_features_path: Optional[str] = Field(default=None)
     anomalies_path: Optional[str] = Field(default=None)
+    triage_summary: dict[str, Any] = Field(default_factory=dict)
 
 
 def empty_canonical_dataframe() -> pd.DataFrame:

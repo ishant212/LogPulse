@@ -16,3 +16,8 @@ python-multipart
 
 # Testing
 pytest
+
+# Agentic triage (LangGraph + local Ollama)
+langgraph
+langchain-ollama
+langchain-core

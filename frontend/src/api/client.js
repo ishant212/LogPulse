@@ -14,19 +14,24 @@ export const api = {
   health: () => request("/api/health"),
   aliases: () => request("/api/aliases"),
   datasets: () => request("/api/datasets"),
-  overview: (profile = "openstack") =>
+  overview: (profile = "raw") =>
     request(`/api/overview?profile=${encodeURIComponent(profile)}`),
-  baselines: (profile = "openstack") =>
+  baselines: (profile = "raw") =>
     request(`/api/baselines?profile=${encodeURIComponent(profile)}`),
-  logs: ({ profile = "openstack", service = "", level = "", search = "", limit = 150 } = {}) => {
+  logs: ({ profile = "raw", service = "", level = "", search = "", limit = 150 } = {}) => {
     const params = new URLSearchParams({ profile, limit: String(limit) });
     if (service && service !== "ALL") params.set("service", service);
     if (level && level !== "ALL") params.set("level", level);
-    if (search) params.set("search", search);
+    if (search) params.set("q", search);
     return request(`/api/logs?${params.toString()}`);
   },
-  anomalies: (profile = "openstack") =>
+  anomalies: (profile = "raw") =>
     request(`/api/anomalies?profile=${encodeURIComponent(profile)}`),
+  triageIncident: (incidentId, profile = "raw") =>
+    request(
+      `/api/anomalies/${encodeURIComponent(incidentId)}/triage?profile=${encodeURIComponent(profile)}`,
+      { method: "POST" }
+    ),
   uploadLog: async (file) => {
     const formData = new FormData();
     formData.append("file", file);

@@ -5,7 +5,9 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 
+from agents.triage_agent import DEFAULT_OLLAMA_BASE_URL, DEFAULT_TRIAGE_MODEL, triage_anomaly
 from app import store
+from core import config as cfg
 
 router = APIRouter(prefix="/api", tags=["anomalies"])
 Profile = Literal["raw", "bosch"]
@@ -48,6 +50,28 @@ def anomaly_detail(incident_id: str, profile: Profile = "raw") -> dict:
     for a in store.load_anomalies(store.load_logs()):
         if a.get("incident_id") == incident_id:
             return _apply_profile(a, profile)
+    raise HTTPException(status_code=404, detail="incident not found")
+
+
+@router.post("/anomalies/{incident_id}/triage")
+def triage_incident(
+    incident_id: str,
+    profile: Profile = "raw",
+    use_llm: bool = True,
+) -> dict:
+    logs = store.load_logs()
+    settings = cfg.load_settings()
+    model = str(settings.get("triage_model", DEFAULT_TRIAGE_MODEL))
+    base_url = str(settings.get("ollama_base_url", DEFAULT_OLLAMA_BASE_URL))
+    for a in store.load_anomalies(logs):
+        if a.get("incident_id") == incident_id:
+            enriched = triage_anomaly(
+                a,
+                model=model,
+                base_url=base_url,
+                use_llm=use_llm,
+            )
+            return _apply_profile(enriched, profile)
     raise HTTPException(status_code=404, detail="incident not found")
 
 

@@ -1,1 +1,13 @@
-{}
+{
+  "window_size": "1min",
+  "chunk_size": 5000,
+  "infer_missing_year": true,
+  "default_inferred_year": 2005,
+  "use_drain3": true,
+  "top_evidence_logs": 3,
+  "output_dir": "data/processed",
+  "enable_triage_agent": true,
+  "triage_model": "qwen3:4b",
+  "ollama_base_url": "http://localhost:11434",
+  "max_triage_incidents": 10
+}

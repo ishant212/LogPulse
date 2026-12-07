@@ -493,7 +493,7 @@ def calculate_rolling_zscore(
     win_delta = pd.Timedelta(rolling_window)
     if win_delta <= pd.Timedelta(0):
         raise ValueError("rolling_window must be strictly positive.")
-    win_ns = int(win_delta.value)
+    win_ns = int(win_delta.as_unit("ns").value)
 
     work = df.copy()
     directions = {**DEFAULT_METRIC_DIRECTIONS, **(metric_directions or {})}
@@ -535,7 +535,7 @@ def calculate_rolling_zscore(
     for (ds_id, _svc), svc_grp in work.groupby(["dataset_id", "service"], sort=False):
         ordered = svc_grp.sort_values("window_start", kind="mergesort")
         orig_indices = ordered.index
-        ts_ns = pd.DatetimeIndex(ordered["window_start"]).asi8
+        ts_ns = pd.DatetimeIndex(ordered["window_start"]).as_unit("ns").asi8
         ds_key = str(ds_id)
         scales = ds_scales.get(ds_key, {})
         methods_map = ds_methods.get(ds_key, {})
@@ -1601,7 +1601,7 @@ def build_evidence_index(
     index: dict[tuple[str, str], tuple[pd.DataFrame, np.ndarray]] = {}
     for (ds_id, svc), grp in work.groupby(["dataset_id", "service"], sort=False):
         ordered = grp.sort_values(["timestamp", "line_id"], kind="mergesort").reset_index(drop=True)
-        ts_ns = pd.DatetimeIndex(ordered["timestamp"]).asi8
+        ts_ns = pd.DatetimeIndex(ordered["timestamp"]).as_unit("ns").asi8
         index[(str(ds_id), str(svc))] = (ordered, ts_ns)
     return index
 
@@ -1631,8 +1631,8 @@ def extract_evidence(
         if entry is None:
             return []
         grp_df, ts_ns = entry
-        lo = int(np.searchsorted(ts_ns, int(win_start.value), side="left"))
-        hi = int(np.searchsorted(ts_ns, int(win_end.value), side="left"))
+        lo = int(np.searchsorted(ts_ns, int(win_start.as_unit("ns").value), side="left"))
+        hi = int(np.searchsorted(ts_ns, int(win_end.as_unit("ns").value), side="left"))
         if hi <= lo:
             return []
         matched = grp_df.iloc[lo:hi]

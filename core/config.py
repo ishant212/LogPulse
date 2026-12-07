@@ -1,8 +1,10 @@
 """Configuration loading and path settings for LogPulse."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
+from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT_DIR / "data"
@@ -17,6 +19,31 @@ WINDOW_FEATURES_PATH = PROCESSED_DIR / "window_features.parquet"
 BASELINE_PATH = PROCESSED_DIR / "baseline_summary.json"
 ANOMALIES_PATH = PROCESSED_DIR / "anomalies.json"
 ALIASES_PATH = CONFIG_DIR / "service_aliases.json"
+SETTINGS_PATH = CONFIG_DIR / "settings.json"
+
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "window_size": "1min",
+    "chunk_size": 5000,
+    "infer_missing_year": True,
+    "default_inferred_year": 2005,
+    "use_drain3": True,
+    "top_evidence_logs": 3,
+    "output_dir": "data/processed",
+    "enable_triage_agent": True,
+    "triage_model": os.getenv("LOGPULSE_TRIAGE_MODEL", "qwen3:4b"),
+    "ollama_base_url": os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+    "max_triage_incidents": 10,
+}
+
+
+def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
+    """Load pipeline runtime settings merged with safe defaults."""
+    settings = dict(DEFAULT_SETTINGS)
+    if path.exists():
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            settings.update(loaded)
+    return settings
 
 CORS_ORIGINS = os.getenv(
     "LOGPULSE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
