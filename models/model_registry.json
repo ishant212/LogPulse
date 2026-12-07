@@ -1,0 +1,742 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-07T11:06:53.732947+00:00",
+  "source_prepared_features": "outputs/training_prepared_features.parquet",
+  "source_feature_config": "outputs/training_feature_config.json",
+  "hyperparameters": {
+    "n_estimators": 200,
+    "unlabeled_contamination": 0.05,
+    "labeled_normal_contamination": 0.01,
+    "random_state": 42,
+    "min_train_samples": 15,
+    "contamination_interpretation": "For unlabeled datasets, contamination sets the expected proportion of outliers in the chronological training baseline (defining the decision_function=0 offset). For datasets with verified normal training labels, normal_contamination sets a small false-alarm tail budget on known-normal training windows."
+  },
+  "trained_models": [
+    "Android",
+    "Apache",
+    "BGL",
+    "HDFS",
+    "HPC",
+    "Hadoop",
+    "HealthApp",
+    "Linux",
+    "Mac",
+    "OpenSSH",
+    "OpenStack",
+    "Proxifier",
+    "Thunderbird",
+    "Zookeeper"
+  ],
+  "excluded_datasets": {
+    "Spark": "insufficient_train_windows (13 < 15)",
+    "Windows": "insufficient_train_windows (9 < 15)"
+  },
+  "datasets": {
+    "Android": {
+      "status": "trained",
+      "artifact_path": "models/Android_isolation_forest.joblib",
+      "feature_profile": "error_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "error_rate"
+      ],
+      "training_strategy": "train_chronological_unsupervised (39 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 39,
+      "train_rows_fitted": 39,
+      "test_split_rows": 18,
+      "imputer_medians": {
+        "log_volume": 20.0,
+        "unique_templates": 3.0,
+        "template_rarity": 2.296953,
+        "error_rate": 0.0
+      },
+      "scaler_center": {
+        "log_volume": 20.0,
+        "unique_templates": 3.0,
+        "template_rarity": 2.296953,
+        "error_rate": 0.0
+      },
+      "scaler_scale": {
+        "log_volume": 57.5,
+        "unique_templates": 6.5,
+        "template_rarity": 1.1698,
+        "error_rate": 1.0
+      }
+    },
+    "Apache": {
+      "status": "trained",
+      "artifact_path": "models/Apache_isolation_forest.joblib",
+      "feature_profile": "error_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "error_rate"
+      ],
+      "training_strategy": "train_chronological_unsupervised (207 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 207,
+      "train_rows_fitted": 207,
+      "test_split_rows": 90,
+      "imputer_medians": {
+        "log_volume": 6.0,
+        "unique_templates": 3.0,
+        "template_rarity": 1.109012,
+        "error_rate": 0.333333
+      },
+      "scaler_center": {
+        "log_volume": 6.0,
+        "unique_templates": 3.0,
+        "template_rarity": 1.109012,
+        "error_rate": 0.333333
+      },
+      "scaler_scale": {
+        "log_volume": 10.0,
+        "unique_templates": 2.0,
+        "template_rarity": 0.274581,
+        "error_rate": 0.333333
+      }
+    },
+    "BGL": {
+      "status": "trained",
+      "artifact_path": "models/BGL_isolation_forest.joblib",
+      "feature_profile": "error_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "error_rate"
+      ],
+      "training_strategy": "train_ground_truth_normal_only (879/967 train rows)",
+      "contamination": 0.01,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 967,
+      "train_rows_fitted": 879,
+      "test_split_rows": 415,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.15564,
+        "error_rate": 0.0
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.15564,
+        "error_rate": 0.0
+      },
+      "scaler_scale": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 2.704996,
+        "error_rate": 1.0
+      }
+    },
+    "HDFS": {
+      "status": "trained",
+      "artifact_path": "models/HDFS_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (811 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 811,
+      "train_rows_fitted": 811,
+      "test_split_rows": 348,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.377593
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.377593
+      },
+      "scaler_scale": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.771137
+      }
+    },
+    "HPC": {
+      "status": "trained",
+      "artifact_path": "models/HPC_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (1274 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 1274,
+      "train_rows_fitted": 1274,
+      "test_split_rows": 546,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.769741
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.769741
+      },
+      "scaler_scale": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.120788
+      }
+    },
+    "Hadoop": {
+      "status": "trained",
+      "artifact_path": "models/Hadoop_isolation_forest.joblib",
+      "feature_profile": "error_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "error_rate"
+      ],
+      "training_strategy": "train_chronological_unsupervised (58 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 58,
+      "train_rows_fitted": 58,
+      "test_split_rows": 26,
+      "imputer_medians": {
+        "log_volume": 4.0,
+        "unique_templates": 2.0,
+        "template_rarity": 4.321923,
+        "error_rate": 0.0
+      },
+      "scaler_center": {
+        "log_volume": 4.0,
+        "unique_templates": 2.0,
+        "template_rarity": 4.321923,
+        "error_rate": 0.0
+      },
+      "scaler_scale": {
+        "log_volume": 7.0,
+        "unique_templates": 2.75,
+        "template_rarity": 3.257891,
+        "error_rate": 1.0
+      }
+    },
+    "HealthApp": {
+      "status": "trained",
+      "artifact_path": "models/HealthApp_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (101 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 101,
+      "train_rows_fitted": 101,
+      "test_split_rows": 44,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 3.112649
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 3.112649
+      },
+      "scaler_scale": {
+        "log_volume": 12.0,
+        "unique_templates": 7.0,
+        "template_rarity": 0.336805
+      }
+    },
+    "Linux": {
+      "status": "trained",
+      "artifact_path": "models/Linux_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (214 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 214,
+      "train_rows_fitted": 214,
+      "test_split_rows": 92,
+      "imputer_medians": {
+        "log_volume": 2.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.693147
+      },
+      "scaler_center": {
+        "log_volume": 2.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.693147
+      },
+      "scaler_scale": {
+        "log_volume": 8.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.432058
+      }
+    },
+    "Mac": {
+      "status": "trained",
+      "artifact_path": "models/Mac_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (1019 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 1019,
+      "train_rows_fitted": 1019,
+      "test_split_rows": 438,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 3.526361
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 3.526361
+      },
+      "scaler_scale": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 3.084609
+      }
+    },
+    "OpenSSH": {
+      "status": "trained",
+      "artifact_path": "models/OpenSSH_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (46 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 46,
+      "train_rows_fitted": 46,
+      "test_split_rows": 21,
+      "imputer_medians": {
+        "log_volume": 7.5,
+        "unique_templates": 6.0,
+        "template_rarity": 2.669402
+      },
+      "scaler_center": {
+        "log_volume": 7.5,
+        "unique_templates": 6.0,
+        "template_rarity": 2.669402
+      },
+      "scaler_scale": {
+        "log_volume": 15.5,
+        "unique_templates": 4.0,
+        "template_rarity": 0.699323
+      }
+    },
+    "OpenStack": {
+      "status": "trained",
+      "artifact_path": "models/OpenStack_isolation_forest.joblib",
+      "feature_profile": "latency_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "avg_latency"
+      ],
+      "training_strategy": "train_chronological_unsupervised (25 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 25,
+      "train_rows_fitted": 25,
+      "test_split_rows": 12,
+      "imputer_medians": {
+        "log_volume": 64.0,
+        "unique_templates": 4.0,
+        "template_rarity": 2.951636,
+        "avg_latency": 236.7059
+      },
+      "scaler_center": {
+        "log_volume": 64.0,
+        "unique_templates": 4.0,
+        "template_rarity": 2.951636,
+        "avg_latency": 236.7059
+      },
+      "scaler_scale": {
+        "log_volume": 13.0,
+        "unique_templates": 19.0,
+        "template_rarity": 2.25152,
+        "avg_latency": 1.0
+      }
+    },
+    "Proxifier": {
+      "status": "trained",
+      "artifact_path": "models/Proxifier_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_chronological_unsupervised (408 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 408,
+      "train_rows_fitted": 408,
+      "test_split_rows": 176,
+      "imputer_medians": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.607704
+      },
+      "scaler_center": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 1.607704
+      },
+      "scaler_scale": {
+        "log_volume": 1.0,
+        "unique_templates": 1.0,
+        "template_rarity": 0.987021
+      }
+    },
+    "Spark": {
+      "status": "excluded",
+      "reason": "insufficient_train_windows (13 < 15)",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "total_windows": 19
+    },
+    "Thunderbird": {
+      "status": "trained",
+      "artifact_path": "models/Thunderbird_isolation_forest.joblib",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "training_strategy": "train_ground_truth_normal_only (80/80 train rows)",
+      "contamination": 0.01,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 80,
+      "train_rows_fitted": 80,
+      "test_split_rows": 35,
+      "imputer_medians": {
+        "log_volume": 5.0,
+        "unique_templates": 1.0,
+        "template_rarity": 7.020191
+      },
+      "scaler_center": {
+        "log_volume": 5.0,
+        "unique_templates": 1.0,
+        "template_rarity": 7.020191
+      },
+      "scaler_scale": {
+        "log_volume": 35.0,
+        "unique_templates": 2.0,
+        "template_rarity": 6.148231
+      }
+    },
+    "Windows": {
+      "status": "excluded",
+      "reason": "insufficient_train_windows (9 < 15)",
+      "feature_profile": "general",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity"
+      ],
+      "total_windows": 13
+    },
+    "Zookeeper": {
+      "status": "trained",
+      "artifact_path": "models/Zookeeper_isolation_forest.joblib",
+      "feature_profile": "error_aware",
+      "selected_features": [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+        "error_rate"
+      ],
+      "training_strategy": "train_chronological_unsupervised (201 train rows)",
+      "contamination": 0.05,
+      "n_estimators": 200,
+      "random_state": 42,
+      "train_split_rows": 201,
+      "train_rows_fitted": 201,
+      "test_split_rows": 87,
+      "imputer_medians": {
+        "log_volume": 2.0,
+        "unique_templates": 1.0,
+        "template_rarity": 4.50166,
+        "error_rate": 0.0
+      },
+      "scaler_center": {
+        "log_volume": 2.0,
+        "unique_templates": 1.0,
+        "template_rarity": 4.50166,
+        "error_rate": 0.0
+      },
+      "scaler_scale": {
+        "log_volume": 4.0,
+        "unique_templates": 3.0,
+        "template_rarity": 1.363136,
+        "error_rate": 1.0
+      }
+    }
+  },
+  "chronological_test_evaluations": {
+    "Android": {
+      "test_windows": 18,
+      "flagged_windows": 0,
+      "flagged_rate_pct": 0.0,
+      "score_distribution": {
+        "min": 0.137,
+        "median": 0.2159,
+        "p95": 0.3259,
+        "max": 0.4168
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Apache": {
+      "test_windows": 90,
+      "flagged_windows": 2,
+      "flagged_rate_pct": 2.22,
+      "score_distribution": {
+        "min": 0.1121,
+        "median": 0.1566,
+        "p95": 0.4192,
+        "max": 0.7365
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "BGL": {
+      "test_windows": 415,
+      "flagged_windows": 27,
+      "flagged_rate_pct": 6.51,
+      "score_distribution": {
+        "min": 0.078,
+        "median": 0.1583,
+        "p95": 0.5345,
+        "max": 0.6087
+      },
+      "labeled_evaluation": {
+        "evaluated_windows": 415,
+        "true_positives_in_test": 37,
+        "true_negatives_in_test": 378,
+        "tp": 1,
+        "fp": 26,
+        "tn": 352,
+        "fn": 36,
+        "false_positive_rate": 0.0688,
+        "specificity": 0.9312,
+        "precision": 0.037,
+        "recall": 0.027,
+        "f1": 0.0312,
+        "pr_auc": 0.1219,
+        "note": "Full supervised metrics computed on held-out chronological test split."
+      }
+    },
+    "HDFS": {
+      "test_windows": 348,
+      "flagged_windows": 20,
+      "flagged_rate_pct": 5.75,
+      "score_distribution": {
+        "min": 0.0974,
+        "median": 0.1168,
+        "p95": 0.5756,
+        "max": 0.6995
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "HPC": {
+      "test_windows": 546,
+      "flagged_windows": 34,
+      "flagged_rate_pct": 6.23,
+      "score_distribution": {
+        "min": 0.1096,
+        "median": 0.1277,
+        "p95": 0.5288,
+        "max": 0.7494
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Hadoop": {
+      "test_windows": 26,
+      "flagged_windows": 11,
+      "flagged_rate_pct": 42.31,
+      "score_distribution": {
+        "min": 0.1791,
+        "median": 0.4825,
+        "p95": 0.5567,
+        "max": 0.5938
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "HealthApp": {
+      "test_windows": 44,
+      "flagged_windows": 1,
+      "flagged_rate_pct": 2.27,
+      "score_distribution": {
+        "min": 0.101,
+        "median": 0.1397,
+        "p95": 0.1608,
+        "max": 0.5073
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Linux": {
+      "test_windows": 92,
+      "flagged_windows": 22,
+      "flagged_rate_pct": 23.91,
+      "score_distribution": {
+        "min": 0.1318,
+        "median": 0.2542,
+        "p95": 0.6529,
+        "max": 0.8808
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Mac": {
+      "test_windows": 438,
+      "flagged_windows": 24,
+      "flagged_rate_pct": 5.48,
+      "score_distribution": {
+        "min": 0.1559,
+        "median": 0.2209,
+        "p95": 0.5319,
+        "max": 0.8223
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "OpenSSH": {
+      "test_windows": 21,
+      "flagged_windows": 10,
+      "flagged_rate_pct": 47.62,
+      "score_distribution": {
+        "min": 0.1573,
+        "median": 0.3329,
+        "p95": 0.5623,
+        "max": 0.5756
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "OpenStack": {
+      "test_windows": 12,
+      "flagged_windows": 0,
+      "flagged_rate_pct": 0.0,
+      "score_distribution": {
+        "min": 0.2253,
+        "median": 0.3098,
+        "p95": 0.4227,
+        "max": 0.4242
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Proxifier": {
+      "test_windows": 176,
+      "flagged_windows": 35,
+      "flagged_rate_pct": 19.89,
+      "score_distribution": {
+        "min": 0.1018,
+        "median": 0.2703,
+        "p95": 0.761,
+        "max": 0.8402
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    },
+    "Thunderbird": {
+      "test_windows": 35,
+      "flagged_windows": 0,
+      "flagged_rate_pct": 0.0,
+      "score_distribution": {
+        "min": 0.0334,
+        "median": 0.0978,
+        "p95": 0.2261,
+        "max": 0.2978
+      },
+      "labeled_evaluation": {
+        "evaluated_windows": 35,
+        "true_positives_in_test": 0,
+        "true_negatives_in_test": 35,
+        "tp": 0,
+        "fp": 0,
+        "tn": 35,
+        "fn": 0,
+        "false_positive_rate": 0.0,
+        "specificity": 1.0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "pr_auc": null,
+        "note": "Test split contains 0 positive anomaly examples; precision/recall/F1/PR-AUC are undefined and omitted. Only false-positive rate and specificity are meaningful."
+      }
+    },
+    "Zookeeper": {
+      "test_windows": 87,
+      "flagged_windows": 0,
+      "flagged_rate_pct": 0.0,
+      "score_distribution": {
+        "min": 0.1382,
+        "median": 0.1644,
+        "p95": 0.2237,
+        "max": 0.4004
+      },
+      "labeled_evaluation": null,
+      "note": "Unlabeled dataset: flags are relative unsupervised outlier scores, not verified true positives."
+    }
+  }
+}
