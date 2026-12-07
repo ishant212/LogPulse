@@ -1,4 +1,4 @@
-"""Universal log ingestion and parsing agent for LogPulse.
+"""Universal log ingestion and parser for LogPulse.
 
 Supports multi-format log detection via an extensible adapter registry,
 chunked file streaming, cascading timestamp and severity extraction,
