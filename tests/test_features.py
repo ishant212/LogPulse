@@ -12,10 +12,13 @@ import pytest
 
 from agents.feature_engine import (
     ALL_WINDOW_COLUMNS,
+    COMPACT_MODEL_FEATURES,
     CORE_METRIC_VOCABULARY,
     DEFAULT_MISSING_SERVICE,
     FEATURE_COLUMNS,
+    MODEL_ID_COLUMNS,
     build_baseline_summary,
+    build_model_ready_dataset,
     compute_template_rarity,
     compute_window_features,
     discover_available_metrics,
@@ -690,5 +693,112 @@ def test_independent_disabling_of_parquet_and_json_outputs(tmp_path: Path) -> No
     run_feature_engineering(df, parquet_path=only_pq_path, summary_path=None)
     assert only_pq_path.exists()
     assert not only_pq_json.exists()
+
+
+def test_build_model_ready_dataset_contract(tmp_path: Path) -> None:
+    """Verify compact model-ready Parquet/JSON contract, types, NaNs, zeros, and no label leakage."""
+    df = _make_canonical_events(
+        [
+            {
+                "dataset_id": "DS_WithLatency",
+                "service": "api",
+                "timestamp": "2026-01-15T10:00:05Z",
+                "level": "INFO",
+                "template_id": "T1",
+                "latency": 25.0,
+                "label": 0,
+            },
+            {
+                "dataset_id": "DS_NoLatency",
+                "service": "worker",
+                "timestamp": "2026-01-15T10:00:10Z",
+                "level": "INFO",
+                "template_id": "T2",
+                "latency": None,
+                "label": 1,
+            },
+            {
+                "dataset_id": "DS_NoSeverity",
+                "service": "proxy",
+                "timestamp": "2026-01-15T10:00:15Z",
+                "level": None,
+                "template_id": "T3",
+                "latency": np.inf,
+                "label": None,
+            },
+        ]
+    )
+    wf = compute_window_features(df, window_size="1min")
+    pq_out = tmp_path / "model_ready_features.parquet"
+    json_out = tmp_path / "model_feature_summary.json"
+
+    model_df, summary = build_model_ready_dataset(
+        wf,
+        parquet_path=pq_out,
+        summary_path=json_out,
+    )
+
+    assert pq_out.exists()
+    assert json_out.exists()
+
+    loaded_df = pd.read_parquet(pq_out)
+    with json_out.open("r", encoding="utf-8") as fh:
+        loaded_summary = json.load(fh)
+
+    assert loaded_summary == summary
+    assert loaded_summary["selected_features"] == list(COMPACT_MODEL_FEATURES)
+    assert loaded_summary["identification_columns"] == list(MODEL_ID_COLUMNS)
+    assert loaded_summary["evaluation_only_columns"] == ["label"]
+    assert "label" not in loaded_summary["selected_features"]
+    assert loaded_summary["total_rows"] == 3
+    assert loaded_summary["total_datasets"] == 3
+    assert loaded_summary["total_services"] == 3
+
+    # Verify all selected features are numeric and free of +/-inf
+    for col in loaded_summary["selected_features"]:
+        assert pd.api.types.is_numeric_dtype(loaded_df[col])
+        arr = loaded_df[col].to_numpy(dtype="float64", copy=False)
+        assert not np.isinf(arr).any()
+
+    # Genuine zeros preserved (error_rate=0.0 on DS_WithLatency and DS_NoLatency); NaNs preserved (not 0)
+    ds_no_sev = loaded_df[loaded_df["dataset_id"] == "DS_NoSeverity"].iloc[0]
+    ds_with_lat = loaded_df[loaded_df["dataset_id"] == "DS_WithLatency"].iloc[0]
+    assert np.isnan(ds_no_sev["error_rate"])
+    assert np.isnan(ds_no_sev["avg_latency"])
+    assert ds_with_lat["error_rate"] == pytest.approx(0.0)
+
+    # Per-dataset dynamic availability
+    assert loaded_summary["dataset_feature_availability"]["DS_WithLatency"] == [
+        "log_volume",
+        "error_rate",
+        "unique_templates",
+        "template_rarity",
+        "avg_latency",
+    ]
+    assert loaded_summary["dataset_feature_availability"]["DS_NoLatency"] == [
+        "log_volume",
+        "error_rate",
+        "unique_templates",
+        "template_rarity",
+    ]
+    assert loaded_summary["dataset_feature_availability"]["DS_NoSeverity"] == [
+        "log_volume",
+        "unique_templates",
+        "template_rarity",
+    ]
+
+
+def test_build_model_ready_dataset_rejects_label_in_selected_features() -> None:
+    """Passing label in selected_features is silently stripped so labels cannot leak."""
+    df = _make_canonical_events([{"timestamp": "2026-01-15T10:00:05Z", "label": 1}])
+    wf = compute_window_features(df, window_size="1min")
+    model_df, summary = build_model_ready_dataset(
+        wf,
+        selected_features=["log_volume", "label", "dataset_id"],
+        parquet_path=None,
+        summary_path=None,
+    )
+    assert summary["selected_features"] == ["log_volume"]
+    assert "label" in model_df.columns
 
 

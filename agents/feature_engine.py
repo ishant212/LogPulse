@@ -50,6 +50,29 @@ CORE_METRIC_VOCABULARY: tuple[str, ...] = (
     "avg_latency",
 )
 
+MODEL_ID_COLUMNS: tuple[str, ...] = (
+    "dataset_id",
+    "service",
+    "window_start",
+)
+
+COMPACT_MODEL_FEATURES: tuple[str, ...] = (
+    "log_volume",
+    "error_rate",
+    "unique_templates",
+    "template_rarity",
+    "avg_latency",
+)
+
+EXCLUDED_FEATURE_REASONS: dict[str, str] = {
+    "error_count": "Redundant unnormalized count already captured by log_volume and error_rate.",
+    "warning_count": "Zero-inflated raw count (91.0% zeros across valid windows) that scales with log_volume.",
+    "max_latency": "Ultra-sparse (0.19% corpus coverage, OpenStack only) and collinear with avg_latency/p95_latency.",
+    "p95_latency": "Ultra-sparse (0.19% corpus coverage, OpenStack only) and strongly correlated with avg_latency (r=0.661).",
+    "http_5xx_count": "Ultra-sparse (0.19% corpus coverage) with zero variance (all 15 valid observations equal 0.0).",
+    "http_failure_rate": "Ultra-sparse (0.19% corpus coverage, OpenStack only; 99.81% missing across corpus).",
+}
+
 FEATURE_COLUMNS: tuple[str, ...] = (
     "log_volume",
     "error_count",
@@ -923,6 +946,127 @@ def run_feature_engineering(
         )
 
     return window_features, summary
+
+
+def build_model_ready_dataset(
+    window_features: pd.DataFrame,
+    *,
+    selected_features: Sequence[str] = COMPACT_MODEL_FEATURES,
+    parquet_path: Optional[str | Path] = "outputs/model_ready_features.parquet",
+    summary_path: Optional[str | Path] = "outputs/model_feature_summary.json",
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Build a compact, model-ready numerical dataset for Member 3 anomaly detection.
+
+    Preserves identification columns (``dataset_id``, ``service``, ``window_start``)
+    and optional evaluation-only ``label`` separately from the selected numerical
+    feature columns, without mutating ``window_features`` or fabricating zeros for
+    missing observations.
+
+    Args:
+        window_features: Window-aggregated DataFrame from ``compute_window_features``.
+        selected_features: Ordered numerical model-input feature names.
+        parquet_path: Output path for ``model_ready_features.parquet``, or ``None``.
+        summary_path: Output path for ``model_feature_summary.json``, or ``None``.
+
+    Returns:
+        Tuple of ``(model_ready_df, model_feature_summary_dict)``.
+    """
+    if not isinstance(window_features, pd.DataFrame):
+        raise TypeError(f"Expected a pandas DataFrame, got {type(window_features).__name__}.")
+
+    missing_ids = [c for c in MODEL_ID_COLUMNS if c not in window_features.columns]
+    if missing_ids:
+        raise ValueError(f"window_features missing required identifier columns: {missing_ids}")
+
+    # Never allow protected identifiers or ground-truth columns as model-input features.
+    validated_features = [
+        f
+        for f in selected_features
+        if f in window_features.columns and f not in _PROTECTED_NON_FEATURE_COLUMNS
+    ]
+
+    output_cols: list[str] = list(MODEL_ID_COLUMNS) + validated_features
+    has_label = "label" in window_features.columns
+    if has_label:
+        output_cols.append("label")
+
+    model_df = window_features[output_cols].copy()
+    model_df["dataset_id"] = model_df["dataset_id"].astype("string")
+    model_df["service"] = model_df["service"].astype("string")
+    model_df["window_start"] = pd.to_datetime(model_df["window_start"], utc=True)
+
+    for col in validated_features:
+        if col == "log_volume":
+            model_df[col] = pd.to_numeric(model_df[col], errors="coerce").astype("int64")
+        else:
+            num = pd.to_numeric(model_df[col], errors="coerce").astype("float64")
+            model_df[col] = num.replace([np.inf, -np.inf], np.nan)
+
+    if has_label:
+        lbl = pd.to_numeric(model_df["label"], errors="coerce").astype("float64")
+        model_df["label"] = lbl.replace([np.inf, -np.inf], np.nan)
+
+    valid_counts: dict[str, int] = {}
+    missing_counts: dict[str, int] = {}
+    feature_dtypes: dict[str, str] = {}
+    for col in validated_features:
+        feature_dtypes[col] = str(model_df[col].dtype)
+        n_valid = int(np.isfinite(model_df[col].to_numpy(dtype="float64", copy=False)).sum())
+        valid_counts[col] = n_valid
+        missing_counts[col] = int(len(model_df) - n_valid)
+
+    dataset_availability: dict[str, list[str]] = {}
+    if not model_df.empty:
+        for ds_id, ds_group in model_df.groupby("dataset_id", sort=True):
+            dataset_availability[str(ds_id)] = discover_available_metrics(
+                ds_group, candidate_metrics=validated_features
+            )
+
+    datasets = sorted(model_df["dataset_id"].dropna().astype(str).unique().tolist())
+    services = sorted(model_df["service"].dropna().astype(str).unique().tolist())
+
+    excluded = {
+        feat: EXCLUDED_FEATURE_REASONS.get(
+            feat, "Excluded during compact feature selection."
+        )
+        for feat in FEATURE_COLUMNS
+        if feat not in validated_features
+    }
+
+    summary: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "selected_features": validated_features,
+        "identification_columns": list(MODEL_ID_COLUMNS),
+        "evaluation_only_columns": ["label"] if has_label else [],
+        "feature_dtypes": feature_dtypes,
+        "valid_counts": valid_counts,
+        "missing_counts": missing_counts,
+        "dataset_feature_availability": dataset_availability,
+        "total_rows": int(len(model_df)),
+        "total_datasets": int(len(datasets)),
+        "total_services": int(len(services)),
+        "datasets": datasets,
+        "services": services,
+        "preprocessing_applied": [
+            "Dropped events with missing or unparseable timestamps prior to windowing",
+            "Aggregated into fixed 1min UTC tumbling windows grouped by (dataset_id, service, window_start)",
+            "Normalized severity levels against VALID_LEVELS; error_rate denominator is valid severity count",
+            "Replaced negative or infinite numeric values with NaN; preserved genuine zeros",
+            "Preserved NaN for unavailable features (never imputed missing values as 0)",
+            "Excluded label and anomaly_event_count from selected_features (evaluation only)",
+            "Deferred feature scaling/standardization and NaN imputation to Member 3 anomaly detector",
+        ],
+        "excluded_features": excluded,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    save_feature_outputs(
+        model_df,
+        summary,
+        parquet_path=parquet_path,
+        summary_path=summary_path,
+    )
+    return model_df, summary
 
 
 def _load_events_file(input_path: Path) -> pd.DataFrame:
