@@ -2,6 +2,7 @@
   "total_datasets": 16,
   "total_rows": 32000,
   "combined_parquet": "data/processed/all_datasets_clean.parquet",
+  "combined_json": "data/processed/all_datasets_clean.json",
   "datasets": [
     {
       "dataset_id": "Android",
@@ -49,7 +50,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 0.95,
-      "parquet_path": "data/processed/parsed/Android_clean.parquet"
+      "parquet_path": "data/processed/parsed/Android_clean.parquet",
+      "json_path": "data/processed/json/Android_clean.json"
     },
     {
       "dataset_id": "Apache",
@@ -76,7 +78,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Apache_clean.parquet"
+      "parquet_path": "data/processed/parsed/Apache_clean.parquet",
+      "json_path": "data/processed/json/Apache_clean.json"
     },
     {
       "dataset_id": "BGL",
@@ -110,7 +113,8 @@
       "label_count": 2000,
       "anomalous_label_count": 143,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/BGL_clean.parquet"
+      "parquet_path": "data/processed/parsed/BGL_clean.parquet",
+      "json_path": "data/processed/json/BGL_clean.json"
     },
     {
       "dataset_id": "Hadoop",
@@ -168,7 +172,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Hadoop_clean.parquet"
+      "parquet_path": "data/processed/parsed/Hadoop_clean.parquet",
+      "json_path": "data/processed/json/Hadoop_clean.json"
     },
     {
       "dataset_id": "HDFS",
@@ -198,7 +203,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/HDFS_clean.parquet"
+      "parquet_path": "data/processed/parsed/HDFS_clean.parquet",
+      "json_path": "data/processed/json/HDFS_clean.json"
     },
     {
       "dataset_id": "HealthApp",
@@ -222,7 +228,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/HealthApp_clean.parquet"
+      "parquet_path": "data/processed/parsed/HealthApp_clean.parquet",
+      "json_path": "data/processed/json/HealthApp_clean.json"
     },
     {
       "dataset_id": "HPC",
@@ -258,7 +265,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/HPC_clean.parquet"
+      "parquet_path": "data/processed/parsed/HPC_clean.parquet",
+      "json_path": "data/processed/json/HPC_clean.json"
     },
     {
       "dataset_id": "Linux",
@@ -314,7 +322,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 0.95,
-      "parquet_path": "data/processed/parsed/Linux_clean.parquet"
+      "parquet_path": "data/processed/parsed/Linux_clean.parquet",
+      "json_path": "data/processed/json/Linux_clean.json"
     },
     {
       "dataset_id": "Mac",
@@ -408,7 +417,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 0.95,
-      "parquet_path": "data/processed/parsed/Mac_clean.parquet"
+      "parquet_path": "data/processed/parsed/Mac_clean.parquet",
+      "json_path": "data/processed/json/Mac_clean.json"
     },
     {
       "dataset_id": "OpenSSH",
@@ -435,7 +445,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 0.95,
-      "parquet_path": "data/processed/parsed/OpenSSH_clean.parquet"
+      "parquet_path": "data/processed/parsed/OpenSSH_clean.parquet",
+      "json_path": "data/processed/json/OpenSSH_clean.json"
     },
     {
       "dataset_id": "OpenStack",
@@ -464,7 +475,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/OpenStack_clean.parquet"
+      "parquet_path": "data/processed/parsed/OpenStack_clean.parquet",
+      "json_path": "data/processed/json/OpenStack_clean.json"
     },
     {
       "dataset_id": "Proxifier",
@@ -519,7 +531,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 0.95,
-      "parquet_path": "data/processed/parsed/Proxifier_clean.parquet"
+      "parquet_path": "data/processed/parsed/Proxifier_clean.parquet",
+      "json_path": "data/processed/json/Proxifier_clean.json"
     },
     {
       "dataset_id": "Spark",
@@ -557,7 +570,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Spark_clean.parquet"
+      "parquet_path": "data/processed/parsed/Spark_clean.parquet",
+      "json_path": "data/processed/json/Spark_clean.json"
     },
     {
       "dataset_id": "Thunderbird",
@@ -644,7 +658,8 @@
       "label_count": 2000,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Thunderbird_clean.parquet"
+      "parquet_path": "data/processed/parsed/Thunderbird_clean.parquet",
+      "json_path": "data/processed/json/Thunderbird_clean.json"
     },
     {
       "dataset_id": "Windows",
@@ -671,7 +686,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Windows_clean.parquet"
+      "parquet_path": "data/processed/parsed/Windows_clean.parquet",
+      "json_path": "data/processed/json/Windows_clean.json"
     },
     {
       "dataset_id": "Zookeeper",
@@ -699,7 +715,8 @@
       "label_count": 0,
       "anomalous_label_count": 0,
       "min_parse_confidence": 1.0,
-      "parquet_path": "data/processed/parsed/Zookeeper_clean.parquet"
+      "parquet_path": "data/processed/parsed/Zookeeper_clean.parquet",
+      "json_path": "data/processed/json/Zookeeper_clean.json"
     }
   ]
 }

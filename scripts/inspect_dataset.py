@@ -18,6 +18,34 @@ if str(PROJECT_ROOT) not in sys.path:
 from agents.parser_agent import detect_format, parse_logs, save_canonical_parquet
 
 
+def _to_json_safe_records(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Convert a canonical DataFrame into RFC-8259 valid JSON records (no NaN/NaT)."""
+    records: list[dict[str, Any]] = []
+    for row in df.to_dict(orient="records"):
+        clean: dict[str, Any] = {}
+        for k, v in row.items():
+            if isinstance(v, dict):
+                clean[k] = v
+            elif v is None or pd.isna(v):
+                clean[k] = None
+            elif isinstance(v, pd.Timestamp):
+                clean[k] = v.isoformat()
+            elif hasattr(v, "item"):
+                clean[k] = v.item()
+            else:
+                clean[k] = v
+        records.append(clean)
+    return records
+
+
+def save_canonical_json(df: pd.DataFrame, output_path: Path, *, indent: int | None = 2) -> Path:
+    """Write canonical DataFrame to valid JSON for presentation and inspection."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    records = _to_json_safe_records(df)
+    output_path.write_text(json.dumps(records, indent=indent, ensure_ascii=False), encoding="utf-8")
+    return output_path
+
+
 def discover_log_files(input_dir: Path) -> list[tuple[str, Path]]:
     """Find one primary .log file per dataset directory under ``input_dir``."""
     discovered: list[tuple[str, Path]] = []
@@ -69,6 +97,7 @@ def parse_all_datasets(
         raise FileNotFoundError(f"No dataset .log files found under {input_dir}")
 
     parsed_dir = output_dir / "parsed"
+    json_dir = output_dir / "json"
     summaries: list[dict[str, Any]] = []
     all_frames: list[pd.DataFrame] = []
 
@@ -80,7 +109,10 @@ def parse_all_datasets(
         if write_outputs:
             per_ds_path = parsed_dir / f"{dataset_id}_clean.parquet"
             save_canonical_parquet(df, per_ds_path)
+            per_ds_json = json_dir / f"{dataset_id}_clean.json"
+            save_canonical_json(df, per_ds_json, indent=2)
             summary["parquet_path"] = str(per_ds_path.relative_to(PROJECT_ROOT)).replace("\\", "/")
+            summary["json_path"] = str(per_ds_json.relative_to(PROJECT_ROOT)).replace("\\", "/")
             all_frames.append(df)
 
         summaries.append(summary)
@@ -89,6 +121,8 @@ def parse_all_datasets(
         combined = pd.concat(all_frames, ignore_index=True)
         combined_path = output_dir / "all_datasets_clean.parquet"
         save_canonical_parquet(combined, combined_path)
+        combined_json = output_dir / "all_datasets_clean.json"
+        save_canonical_json(combined, combined_json, indent=None)
 
         summary_path = output_dir / "parse_summary.json"
         summary_path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,6 +132,7 @@ def parse_all_datasets(
                     "total_datasets": len(summaries),
                     "total_rows": int(len(combined)),
                     "combined_parquet": str(combined_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
+                    "combined_json": str(combined_json.relative_to(PROJECT_ROOT)).replace("\\", "/"),
                     "datasets": summaries,
                 },
                 indent=2,
