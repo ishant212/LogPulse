@@ -1,0 +1,18 @@
+# Core data & ML
+pandas
+numpy
+pyarrow
+scikit-learn
+scipy
+python-dateutil
+drain3
+pydantic
+python-dotenv
+
+# Backend API (serves React frontend)
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Testing
+pytest
