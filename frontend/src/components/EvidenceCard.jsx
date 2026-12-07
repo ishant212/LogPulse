@@ -1,132 +1,92 @@
 import React, { useState } from "react";
-import { Terminal, ShieldAlert, BarChart3, Copy, Check, Sparkles, Loader2 } from "lucide-react";
-import { api } from "../api/client";
+import { Terminal, ShieldAlert, BarChart3, Copy, Check, Cpu } from "lucide-react";
 
-function highlightTokens(text) {
-  return String(text || "")
-    .split(/(<\*>)/g)
-    .map((part, i) =>
-      part === "<*>" ? (
-        <span key={i} className="px-0.5 rounded bg-[#007BC0]/20 text-[#4DB3E6]">
-          {"<*>"}
-        </span>
-      ) : (
-        <span key={i}>{part}</span>
-      )
-    );
-}
-
-export default function EvidenceCard({ incident, mapService, profile = "raw", onIncidentUpdated }) {
+export default function EvidenceCard({ incident, mapService }) {
   const [copied, setCopied] = useState(false);
-  const [triaging, setTriaging] = useState(false);
-  const [triageError, setTriageError] = useState(null);
 
   if (!incident) {
     return (
-      <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-8 text-center text-xs text-zinc-500">
-        Select an anomaly window to inspect statistical deviations and raw log evidence.
+      <div className="bg-[#121215] border border-[#27272A] rounded-lg p-8 text-center text-xs text-zinc-500">
+        Select an anomaly window to inspect dual-model consensus, Z-scores, and raw log evidence.
       </div>
     );
   }
 
   const zScores = incident.z_scores || {};
   const evidenceLogs = incident.evidence_logs || [];
-  const triage = incident.triage;
-
-  const runTriage = async () => {
-    setTriaging(true);
-    setTriageError(null);
-    try {
-      const updated = await api.triageIncident(incident.incident_id, profile);
-      onIncidentUpdated?.(updated);
-    } catch (err) {
-      setTriageError(err.message || "Triage request failed");
-    } finally {
-      setTriaging(false);
-    }
-  };
+  const ensemble = incident.ensemble || null;
 
   const copyTrace = () => {
     const text = evidenceLogs.map((e) => `[L#${e.line_id}] ${e.raw_msg}`).join("\n");
-    navigator.clipboard?.writeText(text);
+    navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
 
   return (
-    <div className="bg-[#111827] border border-[#1F2937] rounded-lg flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-[#1F2937] flex items-center justify-between">
+    <div className="bg-[#121215] border border-[#27272A] rounded-lg flex flex-col h-full">
+      <div className="px-4 py-3 border-b border-[#27272A] flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#E20015]" />
+          <ShieldAlert className="w-4 h-4 text-rose-400" />
           <span className="text-xs font-semibold text-zinc-100">
-            Evidence Inspector: {incident.incident_id}
+            Evidence & Consensus Inspector — {incident.incident_id}
           </span>
         </div>
-        <span className="text-xs font-mono-tabular text-[#4DB3E6]">{mapService(incident.service)}</span>
+        <span className="text-xs font-mono-tabular text-cyan-400">
+          {mapService(incident.service)}
+        </span>
       </div>
 
       <div className="p-4 space-y-4 overflow-y-auto">
-        <div className="bg-[#090D16] border border-[#1F2937] rounded-md p-3">
+        {/* Dual-Detector Ensemble Consensus Box */}
+        {ensemble && (
+          <div className="bg-[#09090B] border border-[#27272A] rounded-md p-3 space-y-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-200">
+                <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+                Dual-Detector Consensus Engine
+              </span>
+              <span className="px-2 py-0.5 text-[10px] font-mono-tabular rounded-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                {ensemble.consensus_status}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs font-mono-tabular">
+              <div className="bg-[#121215] border border-[#27272A] rounded p-2">
+                <span className="text-[10px] text-zinc-500 block">M3 IFOREST</span>
+                <span className="font-semibold text-zinc-100">
+                  {(ensemble.member3_iforest_score * 100).toFixed(0)}%
+                </span>
+              </div>
+              <div className="bg-[#121215] border border-[#27272A] rounded p-2">
+                <span className="text-[10px] text-zinc-500 block">TEMPLATE NOVELTY</span>
+                <span className="font-semibold text-cyan-400">
+                  {(ensemble.template_novelty_score * 100).toFixed(0)}% ({ensemble.surprise_bits}b)
+                </span>
+              </div>
+              <div className="bg-[#121215] border border-[#27272A] rounded p-2">
+                <span className="text-[10px] text-zinc-500 block">CALIBRATED SCORE</span>
+                <span className="font-semibold text-rose-400">
+                  {(ensemble.calibrated_ensemble_score * 100).toFixed(0)}%
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Trigger Attribution */}
+        <div className="bg-[#09090B] border border-[#27272A] rounded-md p-3">
           <div className="text-[10px] font-mono-tabular uppercase text-zinc-500 mb-1">
-            Detection Trigger
+            Detection Trigger Attribution
           </div>
           <p className="text-xs font-mono-tabular text-zinc-200">{incident.trigger_reason}</p>
         </div>
 
-        <div className="bg-[#090D16] border border-[#1F2937] rounded-md p-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
-              <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-              <span>LangGraph + Qwen3:4b Triage</span>
-              {triage?.source && (
-                <span className="px-1.5 py-0.5 rounded bg-[#111827] text-sky-300 font-mono-tabular text-[10px]">
-                  {triage.source}
-                </span>
-              )}
-            </div>
-            <button
-              onClick={runTriage}
-              disabled={triaging}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded transition-colors disabled:opacity-50"
-            >
-              {triaging ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-              {triaging ? "Analyzing..." : triage ? "Re-run Triage" : "Run Qwen Triage"}
-            </button>
-          </div>
-          {triageError && (
-            <p className="text-[11px] text-rose-400 font-mono-tabular">{triageError}</p>
-          )}
-          {triage ? (
-            <div className="space-y-1.5 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular">
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  {triage.category}
-                </span>
-                <span className="text-zinc-400">
-                  confidence: {Math.round(Number(triage.confidence || 0) * 100)}%
-                </span>
-              </div>
-              <p className="text-zinc-200 leading-relaxed">{triage.root_cause}</p>
-              <p className="text-[11px] text-zinc-400">{triage.impact}</p>
-              {Array.isArray(triage.recommended_actions) && triage.recommended_actions.length > 0 && (
-                <ul className="list-disc list-inside text-[11px] text-zinc-300 space-y-0.5 pt-1">
-                  {triage.recommended_actions.map((act, i) => (
-                    <li key={i}>{act}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : (
-            <p className="text-[11px] text-zinc-500">
-              Click &quot;Run Qwen Triage&quot; to generate root-cause analysis and remediation steps via local Ollama (qwen3:4b).
-            </p>
-          )}
-        </div>
-
+        {/* Rolling Z-Score Bars */}
         {Object.keys(zScores).length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
-              <BarChart3 className="w-3.5 h-3.5 text-[#007BC0]" />
+              <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
               <span>Feature Deviation (Rolling Z-Score)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -137,17 +97,17 @@ export default function EvidenceCard({ incident, mapService, profile = "raw", on
                 return (
                   <div
                     key={metric}
-                    className="bg-[#090D16] border border-[#1F2937] rounded-md p-2.5 space-y-1.5"
+                    className="bg-[#09090B] border border-[#27272A] rounded-md p-2.5 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs font-mono-tabular">
                       <span className="text-zinc-400">{metric}</span>
-                      <span className={isHigh ? "text-[#FF4D5E] font-semibold" : "text-zinc-200"}>
-                        {num >= 0 ? `+${num.toFixed(2)}` : num.toFixed(2)}σ
+                      <span className={isHigh ? "text-rose-400 font-semibold" : "text-zinc-200"}>
+                        {num >= 0 ? `+${num.toFixed(2)}σ` : `${num.toFixed(2)}σ`}
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-[#1F2937] rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#18181B] rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${isHigh ? "bg-[#E20015]" : "bg-[#007BC0]"}`}
+                        className={`h-full ${isHigh ? "bg-rose-500" : "bg-cyan-400"}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -158,30 +118,29 @@ export default function EvidenceCard({ incident, mapService, profile = "raw", on
           </div>
         )}
 
+        {/* Raw Log Evidence Terminal */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-[11px] font-medium text-zinc-400">
             <div className="flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5 text-[#00A878]" />
-              <span>Raw Log Evidence ({evidenceLogs.length} lines)</span>
+              <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Ground-Truth Raw Log Trace ({evidenceLogs.length} lines)</span>
             </div>
             <button
               onClick={copyTrace}
-              className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono-tabular bg-[#090D16] hover:bg-[#1F2937] border border-[#1F2937] rounded text-zinc-300 transition-colors"
+              className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono-tabular bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] rounded text-zinc-300 transition-colors"
             >
-              {copied ? <Check className="w-3 h-3 text-[#00A878]" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
               {copied ? "Copied" : "Copy Trace"}
             </button>
           </div>
 
-          <div className="bg-[#05080F] border border-[#1F2937] rounded-md divide-y divide-[#111827] font-mono-tabular text-[11px]">
+          <div className="bg-[#050507] border border-[#27272A] rounded-md divide-y divide-[#18181B] font-mono-tabular text-[11px]">
             {evidenceLogs.map((ev, idx) => (
-              <div key={ev.line_id ?? idx} className="p-2.5 flex items-start gap-2.5">
-                <span className="px-1.5 py-0.5 rounded bg-[#111827] text-[#4DB3E6] text-[10px] shrink-0">
+              <div key={ev.line_id || idx} className="p-2.5 flex items-start gap-2.5">
+                <span className="px-1.5 py-0.5 rounded bg-[#121215] text-cyan-400 text-[10px] shrink-0">
                   L#{ev.line_id}
                 </span>
-                <span className="text-zinc-300 break-all leading-relaxed">
-                  {highlightTokens(ev.raw_msg)}
-                </span>
+                <span className="text-zinc-300 break-all leading-relaxed">{ev.raw_msg}</span>
               </div>
             ))}
           </div>
