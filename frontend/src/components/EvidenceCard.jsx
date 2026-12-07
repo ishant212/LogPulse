@@ -1,8 +1,39 @@
 import React, { useState } from "react";
-import { Terminal, ShieldAlert, BarChart3, Copy, Check, Cpu } from "lucide-react";
+import {
+  Terminal,
+  ShieldAlert,
+  BarChart3,
+  Copy,
+  Check,
+  Cpu,
+  Sparkles,
+  Loader2,
+} from "lucide-react";
+import { api } from "../api/client";
 
-export default function EvidenceCard({ incident, mapService }) {
+function highlightTokens(text) {
+  return String(text || "")
+    .split(/(<\*>)/g)
+    .map((part, i) =>
+      part === "<*>" ? (
+        <span key={i} className="px-0.5 rounded bg-cyan-500/15 text-cyan-300">
+          {"<*>"}
+        </span>
+      ) : (
+        <span key={i}>{part}</span>
+      )
+    );
+}
+
+export default function EvidenceCard({
+  incident,
+  mapService,
+  profile = "raw",
+  onIncidentUpdated,
+}) {
   const [copied, setCopied] = useState(false);
+  const [triaging, setTriaging] = useState(false);
+  const [triageError, setTriageError] = useState(null);
 
   if (!incident) {
     return (
@@ -15,10 +46,24 @@ export default function EvidenceCard({ incident, mapService }) {
   const zScores = incident.z_scores || {};
   const evidenceLogs = incident.evidence_logs || [];
   const ensemble = incident.ensemble || null;
+  const triage = incident.triage;
+
+  const runTriage = async () => {
+    setTriaging(true);
+    setTriageError(null);
+    try {
+      const updated = await api.triageIncident(incident.incident_id, profile);
+      onIncidentUpdated?.(updated);
+    } catch (err) {
+      setTriageError(err.message || "Triage request failed");
+    } finally {
+      setTriaging(false);
+    }
+  };
 
   const copyTrace = () => {
     const text = evidenceLogs.map((e) => `[L#${e.line_id}] ${e.raw_msg}`).join("\n");
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -82,6 +127,62 @@ export default function EvidenceCard({ incident, mapService }) {
           <p className="text-xs font-mono-tabular text-zinc-200">{incident.trigger_reason}</p>
         </div>
 
+        {/* LangGraph + Qwen3:4b Triage */}
+        <div className="bg-[#09090B] border border-[#27272A] rounded-md p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
+              <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+              <span>LangGraph + Qwen3:4b Triage</span>
+              {triage?.source && (
+                <span className="px-1.5 py-0.5 rounded bg-[#121215] text-sky-300 font-mono-tabular text-[10px] border border-[#27272A]">
+                  {triage.source}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={runTriage}
+              disabled={triaging}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded transition-colors disabled:opacity-50"
+            >
+              {triaging ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" />
+              )}
+              {triaging ? "Analyzing..." : triage ? "Re-run Triage" : "Run Qwen Triage"}
+            </button>
+          </div>
+          {triageError && (
+            <p className="text-[11px] text-rose-400 font-mono-tabular">{triageError}</p>
+          )}
+          {triage ? (
+            <div className="space-y-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular">
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  {triage.category}
+                </span>
+                <span className="text-zinc-400">
+                  confidence: {Math.round(Number(triage.confidence || 0) * 100)}%
+                </span>
+              </div>
+              <p className="text-zinc-200 leading-relaxed">{triage.root_cause}</p>
+              <p className="text-[11px] text-zinc-400">{triage.impact}</p>
+              {Array.isArray(triage.recommended_actions) &&
+                triage.recommended_actions.length > 0 && (
+                  <ul className="list-disc list-inside text-[11px] text-zinc-300 space-y-0.5 pt-1">
+                    {triage.recommended_actions.map((act, i) => (
+                      <li key={i}>{act}</li>
+                    ))}
+                  </ul>
+                )}
+            </div>
+          ) : (
+            <p className="text-[11px] text-zinc-500">
+              Click &quot;Run Qwen Triage&quot; to generate root-cause analysis and remediation steps via local Ollama (qwen3:4b).
+            </p>
+          )}
+        </div>
+
         {/* Rolling Z-Score Bars */}
         {Object.keys(zScores).length > 0 && (
           <div className="space-y-2">
@@ -129,18 +230,24 @@ export default function EvidenceCard({ incident, mapService }) {
               onClick={copyTrace}
               className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono-tabular bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] rounded text-zinc-300 transition-colors"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copied ? (
+                <Check className="w-3 h-3 text-emerald-400" />
+              ) : (
+                <Copy className="w-3 h-3" />
+              )}
               {copied ? "Copied" : "Copy Trace"}
             </button>
           </div>
 
           <div className="bg-[#050507] border border-[#27272A] rounded-md divide-y divide-[#18181B] font-mono-tabular text-[11px]">
             {evidenceLogs.map((ev, idx) => (
-              <div key={ev.line_id || idx} className="p-2.5 flex items-start gap-2.5">
+              <div key={ev.line_id ?? idx} className="p-2.5 flex items-start gap-2.5">
                 <span className="px-1.5 py-0.5 rounded bg-[#121215] text-cyan-400 text-[10px] shrink-0">
                   L#{ev.line_id}
                 </span>
-                <span className="text-zinc-300 break-all leading-relaxed">{ev.raw_msg}</span>
+                <span className="text-zinc-300 break-all leading-relaxed">
+                  {highlightTokens(ev.raw_msg)}
+                </span>
               </div>
             ))}
           </div>
