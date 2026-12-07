@@ -46,7 +46,8 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
     return settings
 
 CORS_ORIGINS = os.getenv(
-    "LOGPULSE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    "LOGPULSE_CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000",
 ).split(",")
 
 PIPELINE_SCRIPT = ROOT_DIR / "run_day1.py"

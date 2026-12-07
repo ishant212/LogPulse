@@ -1,5 +1,8 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+  import.meta.env.VITE_API_BASE_URL ??
+  (typeof window !== "undefined" && window.location.port === "5173"
+    ? `${window.location.protocol}//${window.location.hostname}:8000`
+    : "");
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, options);

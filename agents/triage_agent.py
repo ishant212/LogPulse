@@ -34,8 +34,10 @@ _SYSTEM_PROMPT = (
     "heterogeneous system logs. Base your analysis strictly on the provided "
     "metrics, Z-scores, trigger reasons, and raw log evidence. Do not invent "
     "hosts, error codes, or log lines not present in the input. "
-    "Always pick the most accurate failure category from the allowed list and "
-    "provide 2-3 concrete, specific recommended_actions."
+    "Always pick the most specific failure category from the allowed list, "
+    "and write specific, evidence-citing text for root_cause, impact, and "
+    "2-3 concrete recommended_actions. Never write 'unknown', 'N/A', or 'none' "
+    "for root_cause, impact, or recommended_actions."
 )
 
 FailureCategory = Literal[
@@ -301,9 +303,23 @@ def build_triage_graph(*, llm: Any = None):
         model = state.get("model") or DEFAULT_TRIAGE_MODEL
         source = state.get("source") or "heuristic_fallback"
         triage_data = dict(state.get("triage_result") or {})
-        actions = [str(a).strip() for a in (triage_data.get("recommended_actions") or []) if str(a).strip()]
+        heuristic = _heuristic_triage_payload(state["incident"])
+        placeholder_vals = {"", "unknown", "n/a", "na", "none", "null"}
+
+        if str(triage_data.get("category") or "").strip().lower() in placeholder_vals:
+            triage_data["category"] = heuristic["category"]
+        if str(triage_data.get("root_cause") or "").strip().lower() in placeholder_vals:
+            triage_data["root_cause"] = heuristic["root_cause"]
+        if str(triage_data.get("impact") or "").strip().lower() in placeholder_vals:
+            triage_data["impact"] = heuristic["impact"]
+
+        actions = [
+            str(a).strip()
+            for a in (triage_data.get("recommended_actions") or [])
+            if str(a).strip() and str(a).strip().lower() not in placeholder_vals
+        ]
         if not actions:
-            actions = _heuristic_triage_payload(state["incident"])["recommended_actions"]
+            actions = heuristic["recommended_actions"]
         triage_data["recommended_actions"] = actions
         triage_data["confidence"] = round(float(triage_data.get("confidence", 0.75)), 2)
         triage_data.update(
