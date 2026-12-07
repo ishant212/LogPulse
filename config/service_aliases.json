@@ -1,1 +1,8 @@
-{}
+{
+  "nova-api": "IoT-Ingestion-Gateway",
+  "nova-compute": "Digital-Twin-Compute-Node",
+  "nova-scheduler": "Telemetry-Queue-Broker",
+  "neutron-server": "Edge-Network-Controller",
+  "glance-api": "Firmware-Registry-Service",
+  "cinder-volume": "TimeSeries-Storage-Engine"
+}
