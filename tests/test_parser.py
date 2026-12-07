@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from agents.parser_agent import (
+from agents.parser import (
     detect_format,
     iter_parse_logs,
     load_canonical_parquet,

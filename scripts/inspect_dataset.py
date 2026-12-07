@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from agents.parser_agent import detect_format, parse_logs, save_canonical_parquet
+from agents.parser import detect_format, parse_logs, save_canonical_parquet
 
 
 def _to_json_safe_records(df: pd.DataFrame) -> list[dict[str, Any]]:
