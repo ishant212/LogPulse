@@ -89,13 +89,18 @@ _EMBEDDED_CTIME_YEAR_RE = re.compile(
 )
 
 
-def _infer_year_from_lines(sample_lines: list[str]) -> int:
-    """Infer a reference year from embedded full timestamps, else current UTC year."""
+DEFAULT_INFERRED_YEAR = 2005
+
+
+def _infer_year_from_lines(
+    sample_lines: list[str], fallback_year: int = DEFAULT_INFERRED_YEAR
+) -> int:
+    """Infer a reference year from embedded full timestamps, else fallback_year (2005)."""
     for ln in sample_lines:
         m = _EMBEDDED_CTIME_YEAR_RE.search(ln)
         if m:
             return int(m.group(1))
-    return datetime.now(timezone.utc).year
+    return fallback_year
 
 
 def normalize_level(raw_level: Optional[str]) -> Optional[str]:

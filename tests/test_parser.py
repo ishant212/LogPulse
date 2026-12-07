@@ -112,6 +112,16 @@ def test_parse_bgl_hdfs_apache_linux_formats(tmp_path: Path) -> None:
     df_linux_year = parse_logs(linux, dataset_id="Linux", default_year=2006)
     assert df_linux_year.loc[0, "timestamp"].year == 2006
 
+    # Yearless log without embedded year defaults to 2005
+    openssh = tmp_path / "OpenSSH.log"
+    openssh.write_text(
+        "Dec 10 06:55:46 LabSZ sshd[24200]: Invalid user webmaster from 173.234.31.186\n",
+        encoding="utf-8",
+    )
+    df_ssh = parse_logs(openssh, dataset_id="OpenSSH")
+    assert df_ssh.loc[0, "timestamp"].year == 2005
+    assert df_ssh.loc[0, "attributes"]["year_inferred"] is True
+
 
 def test_parse_generic_json_and_chunked_streaming(tmp_path: Path) -> None:
     unknown = tmp_path / "custom.log"
