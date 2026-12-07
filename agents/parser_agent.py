@@ -84,6 +84,18 @@ _GENERIC_TS_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b[A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}\b"),
     re.compile(r"\b\d{2}/[A-Z][a-z]{2}/\d{4}:\d{2}:\d{2}:\d{2}(?:\s+[+-]\d{4})?\b"),
 )
+_EMBEDDED_CTIME_YEAR_RE = re.compile(
+    r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+((?:19|20)\d{2})\b"
+)
+
+
+def _infer_year_from_lines(sample_lines: list[str]) -> int:
+    """Infer a reference year from embedded full timestamps, else current UTC year."""
+    for ln in sample_lines:
+        m = _EMBEDDED_CTIME_YEAR_RE.search(ln)
+        if m:
+            return int(m.group(1))
+    return datetime.now(timezone.utc).year
 
 
 def normalize_level(raw_level: Optional[str]) -> Optional[str]:
@@ -757,8 +769,10 @@ class LinuxSyslogAdapter(BaseLogAdapter):
         body = m.group("body").strip()
         lvl_match = _GENERIC_LEVEL_RE.search(body)
         attrs: dict[str, Any] = {}
-        if ts is None:
+        if default_year is not None or ts is None:
             attrs["raw_timestamp"] = raw_ts
+        if ts is not None:
+            attrs["year_inferred"] = True
         if m.group("pid"):
             attrs["pid"] = int(m.group("pid"))
 
@@ -900,9 +914,10 @@ class AndroidAdapter(BaseLogAdapter):
         attrs: dict[str, Any] = {
             "pid": int(m.group("pid")),
             "tid": int(m.group("tid")),
+            "raw_timestamp": raw_ts,
         }
-        if ts is None:
-            attrs["raw_timestamp"] = raw_ts
+        if ts is not None:
+            attrs["year_inferred"] = True
 
         component = m.group("component").strip()
         return {
@@ -948,9 +963,9 @@ class ProxifierAdapter(BaseLogAdapter):
         ts = _parse_timestamp_str(
             raw_ts, formats=("%m.%d %H:%M:%S",), default_year=default_year
         )
-        attrs: dict[str, Any] = {}
-        if ts is None:
-            attrs["raw_timestamp"] = raw_ts
+        attrs: dict[str, Any] = {"raw_timestamp": raw_ts}
+        if ts is not None:
+            attrs["year_inferred"] = True
         program = m.group("program")
         return {
             "line_id": line_id,
@@ -1273,6 +1288,7 @@ def iter_parse_logs(
     chunk_size: int = 5000,
     use_drain3: bool = True,
     default_year: Optional[int] = None,
+    infer_missing_year: bool = True,
     max_lines: Optional[int] = None,
 ) -> Iterator[pd.DataFrame]:
     """Stream-parse a log, JSON, or CSV file in canonical DataFrame chunks."""
@@ -1284,6 +1300,17 @@ def iter_parse_logs(
     resolved_dataset_id = dataset_id or _infer_dataset_id(path, format_name)
     source_file = path.name
     extractor = _TemplateExtractor(use_drain3=use_drain3)
+
+    resolved_year = default_year
+    if resolved_year is None and infer_missing_year and format_name not in {"json", "csv"}:
+        sample_head: list[str] = []
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            for raw in fh:
+                if raw.strip():
+                    sample_head.append(raw.rstrip("\r\n"))
+                if len(sample_head) >= 200:
+                    break
+        resolved_year = _infer_year_from_lines(sample_head)
 
     if format_name == "json":
         text = path.read_text(encoding="utf-8", errors="replace").strip()
@@ -1361,6 +1388,8 @@ def iter_parse_logs(
 
     # Plain-text log streaming
     batch = []
+    current_year = resolved_year
+    prev_month: Optional[int] = None
     with path.open("r", encoding="utf-8", errors="replace") as fh:
         for idx, raw in enumerate(fh, start=1):
             if max_lines is not None and idx > max_lines:
@@ -1368,7 +1397,19 @@ def iter_parse_logs(
             line = raw.rstrip("\r\n")
             if not line.strip():
                 continue
-            parsed = adapter.parse_line(line, idx, default_year=default_year)
+            parsed = adapter.parse_line(line, idx, default_year=current_year)
+            ts_val = parsed.get("timestamp")
+            if (
+                ts_val is not None
+                and current_year is not None
+                and parsed.get("attributes", {}).get("year_inferred")
+            ):
+                if prev_month is not None and (prev_month - ts_val.month) >= 6:
+                    current_year += 1
+                    parsed = adapter.parse_line(line, idx, default_year=current_year)
+                    ts_val = parsed.get("timestamp")
+                if ts_val is not None:
+                    prev_month = ts_val.month
             body = parsed.pop("body", line)
             template_id, template = extractor.extract(body)
             parsed["template_id"] = template_id
@@ -1395,6 +1436,7 @@ def parse_logs(
     chunk_size: int = 5000,
     use_drain3: bool = True,
     default_year: Optional[int] = None,
+    infer_missing_year: bool = True,
     max_lines: Optional[int] = None,
 ) -> pd.DataFrame:
     """Return a pandas DataFrame with the canonical log schema."""
@@ -1405,6 +1447,7 @@ def parse_logs(
             chunk_size=chunk_size,
             use_drain3=use_drain3,
             default_year=default_year,
+            infer_missing_year=infer_missing_year,
             max_lines=max_lines,
         )
     )

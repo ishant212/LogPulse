@@ -91,17 +91,26 @@ def test_parse_bgl_hdfs_apache_linux_formats(tmp_path: Path) -> None:
 
     linux = tmp_path / "Linux.log"
     linux.write_text(
-        "Jun 14 15:16:01 combo sshd(pam_unix)[19939]: authentication failure; rhost=218.188.2.4\n",
+        "\n".join(
+            [
+                "Jun 14 15:16:01 combo sshd(pam_unix)[19939]: authentication failure; rhost=218.188.2.4",
+                "Jul  9 12:16:52 combo ftpd[23156]: connection from 211.167.68.59 () at Sat Jul  9 12:16:52 2005",
+            ]
+        ),
         encoding="utf-8",
     )
-    df_linux_strict = parse_logs(linux, dataset_id="Linux")
-    _assert_canonical_df(df_linux_strict)
-    # Yearless syslog timestamps stay NaT unless default_year is explicitly supplied
-    assert pd.isna(df_linux_strict.loc[0, "timestamp"])
-    assert df_linux_strict.loc[0, "attributes"]["raw_timestamp"] == "Jun 14 15:16:01"
+    df_linux_auto = parse_logs(linux, dataset_id="Linux")
+    _assert_canonical_df(df_linux_auto)
+    # Year inferred from embedded ctime timestamp (2005) and flagged in attributes
+    assert df_linux_auto.loc[0, "timestamp"].year == 2005
+    assert df_linux_auto.loc[0, "attributes"]["year_inferred"] is True
+    assert df_linux_auto.loc[0, "attributes"]["raw_timestamp"] == "Jun 14 15:16:01"
 
-    df_linux_year = parse_logs(linux, dataset_id="Linux", default_year=2005)
-    assert df_linux_year.loc[0, "timestamp"].year == 2005
+    df_linux_strict = parse_logs(linux, dataset_id="Linux", infer_missing_year=False)
+    assert pd.isna(df_linux_strict.loc[0, "timestamp"])
+
+    df_linux_year = parse_logs(linux, dataset_id="Linux", default_year=2006)
+    assert df_linux_year.loc[0, "timestamp"].year == 2006
 
 
 def test_parse_generic_json_and_chunked_streaming(tmp_path: Path) -> None:
