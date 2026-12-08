@@ -1,21 +1,21 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-08T05:10:02.529765+00:00",
+  "generated_at": "2026-12-08T09:33:22.013147+00:00",
   "window_minutes": 10,
   "summary": {
-    "total_events": 29,
+    "total_events": 80,
     "skipped_events": 0,
-    "correlated_groups": 8,
+    "correlated_groups": 15,
     "cross_service_groups": 0
   },
   "enriched_events": [
     {
-      "incident_id": "INC-0011",
+      "incident_id": "INC-0072",
       "dataset_id": "BGL",
       "service": "kernel",
       "timestamp": "2005-06-13T17:41:00+00:00",
       "severity": "MEDIUM",
-      "anomaly_score": 0.5895,
+      "anomaly_score": 0.5762,
       "detection_type": "STATISTICAL_ANOMALY",
       "trigger_reason": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
       "evidence_line_ids": [
@@ -36,197 +36,18 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0018",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T09:54:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5342,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53)",
-      "evidence_line_ids": [
-        217,
-        216,
-        218
-      ],
-      "group_id": "GRP-0001",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
       "incident_id": "INC-0001",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T09:55:00+00:00",
-      "severity": "CRITICAL",
-      "anomaly_score": 0.8573,
-      "detection_type": "COMBINED_ANOMALY",
-      "trigger_reason": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
-      "evidence_line_ids": [
-        220,
-        219,
-        221
-      ],
-      "group_id": "GRP-0001",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0022",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T09:56:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.522,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.52)",
-      "evidence_line_ids": [
-        223,
-        222,
-        224
-      ],
-      "group_id": "GRP-0001",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0027",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T09:59:00+00:00",
-      "severity": "MEDIUM",
-      "anomaly_score": 0.45,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0)",
-      "evidence_line_ids": [
-        225
-      ],
-      "group_id": "GRP-0001",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0019",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T10:17:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5313,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53); Rolling Z-Score unavailable (insufficient historical baseline)",
-      "evidence_line_ids": [
-        230,
-        228,
-        229
-      ],
-      "group_id": "GRP-0002",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0004",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T10:18:00+00:00",
+      "timestamp": "2005-06-14T09:36:00+00:00",
       "severity": "HIGH",
-      "anomaly_score": 0.7506,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "template_rarity (standard) Z-score = +8.39 (|z|=8.39 >= 3.0)",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+11.96s)",
       "evidence_line_ids": [
-        231,
-        232
+        205
       ],
-      "group_id": "GRP-0002",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0015",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T10:26:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5546,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
-      "evidence_line_ids": [
-        240,
-        241,
-        242
-      ],
-      "group_id": "GRP-0002",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0026",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T10:36:00+00:00",
-      "severity": "MEDIUM",
-      "anomaly_score": 0.457,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0)",
-      "evidence_line_ids": [
-        250
-      ],
-      "group_id": "GRP-0003",
+      "group_id": "GRP-0001",
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
@@ -242,15 +63,285 @@
       "incident_id": "INC-0002",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T10:43:00+00:00",
-      "severity": "CRITICAL",
-      "anomaly_score": 0.849,
+      "timestamp": "2005-06-14T09:37:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.57s)",
+      "evidence_line_ids": [
+        206
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0003",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:41:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.03s)",
+      "evidence_line_ids": [
+        207
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0004",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:42:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.64s)",
+      "evidence_line_ids": [
+        208
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0005",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:43:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.10s)",
+      "evidence_line_ids": [
+        209
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0058",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:55:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8406,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0)",
+      "evidence_line_ids": [
+        220,
+        219,
+        221
+      ],
+      "group_id": "GRP-0002",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0066",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:59:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.7215,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.02s), slope=+0.482/win (R2=0.81)",
+      "evidence_line_ids": [
+        225
+      ],
+      "group_id": "GRP-0002",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0065",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:18:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7398,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +8.39 (|z|=8.39 >= 3.0)",
+      "evidence_line_ids": [
+        231,
+        232
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0006",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:19:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.49s), slope=+0.712/win (R2=0.88)",
+      "evidence_line_ids": [
+        233,
+        234,
+        235
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0007",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:20:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.52s), slope=+0.759/win (R2=0.92)",
+      "evidence_line_ids": [
+        236
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0008",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:21:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.10s)",
+      "evidence_line_ids": [
+        237,
+        238
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0009",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:23:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.07s)",
+      "evidence_line_ids": [
+        239
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0056",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:26:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8433,
       "detection_type": "COMBINED_ANOMALY",
-      "trigger_reason": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.60)",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.56s); Isolation Forest model-level multivariate outlier (score=0.57)",
       "evidence_line_ids": [
-        255,
-        256,
-        257
+        240,
+        241,
+        242
       ],
       "group_id": "GRP-0003",
       "environment": "production",
@@ -265,18 +356,16 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0021",
+      "incident_id": "INC-0010",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T10:44:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5241,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.52)",
+      "timestamp": "2005-06-14T10:27:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.74s)",
       "evidence_line_ids": [
-        260,
-        261,
-        262
+        244
       ],
       "group_id": "GRP-0003",
       "environment": "production",
@@ -291,18 +380,41 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0025",
+      "incident_id": "INC-0011",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T10:51:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5119,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "timestamp": "2005-06-14T10:28:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.15s)",
       "evidence_line_ids": [
-        271,
-        269,
-        270
+        245
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0012",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:30:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.66s)",
+      "evidence_line_ids": [
+        246,
+        247
       ],
       "group_id": "GRP-0004",
       "environment": "production",
@@ -317,18 +429,89 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0020",
+      "incident_id": "INC-0013",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T10:57:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5285,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53)",
+      "timestamp": "2005-06-14T10:31:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.90s)",
       "evidence_line_ids": [
-        277,
-        275,
-        276
+        248
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0014",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:32:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.60s)",
+      "evidence_line_ids": [
+        249
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0067",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:36:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.7172,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.56s)",
+      "evidence_line_ids": [
+        250
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0015",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:37:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.64s)",
+      "evidence_line_ids": [
+        251,
+        252
       ],
       "group_id": "GRP-0004",
       "environment": "production",
@@ -346,17 +529,238 @@
       "incident_id": "INC-0016",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-06-14T10:58:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5546,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
+      "timestamp": "2005-06-14T10:41:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.63s)",
       "evidence_line_ids": [
-        280,
-        278,
-        279
+        253
       ],
-      "group_id": "GRP-0004",
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0017",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:42:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.62s)",
+      "evidence_line_ids": [
+        254
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0055",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:43:00+00:00",
+      "severity": "CRITICAL",
+      "anomaly_score": 0.8581,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.14s); Isolation Forest model-level multivariate outlier (score=0.60)",
+      "evidence_line_ids": [
+        255,
+        256,
+        257
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0059",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:44:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8253,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.70s); Isolation Forest model-level multivariate outlier (score=0.53)",
+      "evidence_line_ids": [
+        260,
+        261,
+        262
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0018",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:45:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.75s)",
+      "evidence_line_ids": [
+        263
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0019",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:47:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.53s)",
+      "evidence_line_ids": [
+        264
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0020",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:48:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.84s)",
+      "evidence_line_ids": [
+        265,
+        266
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0021",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:49:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.80s)",
+      "evidence_line_ids": [
+        267
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0022",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:50:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.95s)",
+      "evidence_line_ids": [
+        268
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0062",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:51:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8188,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.67s); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        271,
+        269,
+        270
+      ],
+      "group_id": "GRP-0005",
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
@@ -372,93 +776,191 @@
       "incident_id": "INC-0023",
       "dataset_id": "BGL",
       "service": "kernel",
+      "timestamp": "2005-06-14T10:52:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.50s)",
+      "evidence_line_ids": [
+        272,
+        273
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0024",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:54:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.90s)",
+      "evidence_line_ids": [
+        274
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0060",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:57:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8243,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.92s); Isolation Forest model-level multivariate outlier (score=0.53)",
+      "evidence_line_ids": [
+        277,
+        275,
+        276
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0057",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:58:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.842,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.81s); Isolation Forest model-level multivariate outlier (score=0.56)",
+      "evidence_line_ids": [
+        280,
+        278,
+        279
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0025",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:59:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.12s)",
+      "evidence_line_ids": [
+        282
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0026",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:00:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.07s)",
+      "evidence_line_ids": [
+        283,
+        284
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0027",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:01:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.05s)",
+      "evidence_line_ids": [
+        285
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0061",
+      "dataset_id": "BGL",
+      "service": "kernel",
       "timestamp": "2005-06-14T11:02:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5129,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "severity": "HIGH",
+      "anomaly_score": 0.8196,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.54s); Isolation Forest model-level multivariate outlier (score=0.52)",
       "evidence_line_ids": [
         288,
         286,
         287
       ],
-      "group_id": null,
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0009",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-14T11:30:00+00:00",
-      "severity": "HIGH",
-      "anomaly_score": 0.6495,
-      "detection_type": "COMBINED_ANOMALY",
-      "trigger_reason": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
-      "evidence_line_ids": [
-        305,
-        306,
-        307
-      ],
-      "group_id": null,
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0006",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-26T09:31:00+00:00",
-      "severity": "HIGH",
-      "anomaly_score": 0.7063,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "template_rarity (standard) Z-score = +14.99 (|z|=14.99 >= 3.0)",
-      "evidence_line_ids": [
-        438
-      ],
-      "group_id": "GRP-0005",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0013",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-06-26T09:33:00+00:00",
-      "severity": "MEDIUM",
-      "anomaly_score": 0.571,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "log_volume (mad) Z-score = +5.00 (|z|=5.00 >= 3.0); template_rarity (standard) Z-score = +4.28 (|z|=4.28 >= 3.0)",
-      "evidence_line_ids": [
-        441,
-        442,
-        443
-      ],
-      "group_id": "GRP-0005",
+      "group_id": "GRP-0006",
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
@@ -472,6 +974,517 @@
     },
     {
       "incident_id": "INC-0028",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:03:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.07s)",
+      "evidence_line_ids": [
+        289
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0029",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:05:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.17s)",
+      "evidence_line_ids": [
+        290
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0030",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:09:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.25s)",
+      "evidence_line_ids": [
+        291
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0031",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:10:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.61s)",
+      "evidence_line_ids": [
+        292
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0032",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:12:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.90s)",
+      "evidence_line_ids": [
+        293
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0033",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:13:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.20s)",
+      "evidence_line_ids": [
+        294
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0034",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:14:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.37s)",
+      "evidence_line_ids": [
+        295
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0035",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:15:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.13s)",
+      "evidence_line_ids": [
+        296
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0036",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:17:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.90s)",
+      "evidence_line_ids": [
+        297,
+        298
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0037",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:20:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.95s)",
+      "evidence_line_ids": [
+        299
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0038",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:26:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.50s)",
+      "evidence_line_ids": [
+        301
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0039",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:29:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.56s)",
+      "evidence_line_ids": [
+        302,
+        303,
+        304
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0063",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:30:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8184,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.91s); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        305,
+        306,
+        307
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0040",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:32:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.37s)",
+      "evidence_line_ids": [
+        311
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0041",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:33:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.82s)",
+      "evidence_line_ids": [
+        312
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0042",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:34:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.49s)",
+      "evidence_line_ids": [
+        313
+      ],
+      "group_id": "GRP-0009",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0069",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-26T09:31:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7028,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +14.99 (|z|=14.99 >= 3.0)",
+      "evidence_line_ids": [
+        438
+      ],
+      "group_id": "GRP-0010",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0075",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-26T09:33:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.553,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +5.00 (|z|=5.00 >= 3.0); template_rarity (standard) Z-score = +4.28 (|z|=4.28 >= 3.0)",
+      "evidence_line_ids": [
+        441,
+        442,
+        443
+      ],
+      "group_id": "GRP-0010",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0043",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-29T18:13:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+38.43s)",
+      "evidence_line_ids": [
+        469
+      ],
+      "group_id": "GRP-0011",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0044",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-29T18:20:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+37.52s)",
+      "evidence_line_ids": [
+        470
+      ],
+      "group_id": "GRP-0011",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0045",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-29T18:25:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+36.65s)",
+      "evidence_line_ids": [
+        471
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0079",
       "dataset_id": "BGL",
       "service": "kernel",
       "timestamp": "2005-07-23T17:55:00+00:00",
@@ -495,14 +1508,14 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0007",
+      "incident_id": "INC-0070",
       "dataset_id": "BGL",
       "service": "mmcs",
       "timestamp": "2005-08-03T16:14:00+00:00",
-      "severity": "CRITICAL",
-      "anomaly_score": 0.6876,
-      "detection_type": "COMBINED_ANOMALY",
-      "trigger_reason": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.6039,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
       "evidence_line_ids": [
         1213,
         1214,
@@ -519,19 +1532,43 @@
       "bosch_alias": "mmcs"
     },
     {
-      "incident_id": "INC-0003",
+      "incident_id": "INC-0077",
+      "dataset_id": "BGL",
+      "service": "hardware",
+      "timestamp": "2005-08-05T10:23:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5354,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "evidence_line_ids": [
+        1224
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [],
+      "dependents": [
+        "discovery",
+        "kernel",
+        "mmcs"
+      ],
+      "bosch_alias": "hardware"
+    },
+    {
+      "incident_id": "INC-0064",
       "dataset_id": "BGL",
       "service": "kernel",
       "timestamp": "2005-08-28T02:57:00+00:00",
       "severity": "HIGH",
-      "anomaly_score": 0.7895,
+      "anomaly_score": 0.7707,
       "detection_type": "STATISTICAL_ANOMALY",
       "trigger_reason": "template_rarity (standard) Z-score = +25.00 (|z|=25.00 >= 3.0)",
       "evidence_line_ids": [
         1354,
         1355
       ],
-      "group_id": "GRP-0006",
+      "group_id": "GRP-0012",
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
@@ -544,7 +1581,7 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0029",
+      "incident_id": "INC-0080",
       "dataset_id": "BGL",
       "service": "kernel",
       "timestamp": "2005-08-28T03:00:00+00:00",
@@ -555,7 +1592,7 @@
       "evidence_line_ids": [
         1356
       ],
-      "group_id": "GRP-0006",
+      "group_id": "GRP-0012",
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
@@ -568,20 +1605,242 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0010",
+      "incident_id": "INC-0054",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:02:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.8629,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: slope=+0.285/win (R2=0.89)",
+      "evidence_line_ids": [
+        1357
+      ],
+      "group_id": "GRP-0012",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0046",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:07:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=6.32 (shift=+2.23s)",
+      "evidence_line_ids": [
+        1359
+      ],
+      "group_id": "GRP-0012",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0047",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:11:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=7.73 (shift=+2.16s)",
+      "evidence_line_ids": [
+        1360,
+        1361,
+        1362
+      ],
+      "group_id": "GRP-0013",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0048",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:15:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=8.97 (shift=+1.99s)",
+      "evidence_line_ids": [
+        1363
+      ],
+      "group_id": "GRP-0013",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0049",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:16:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.93s)",
+      "evidence_line_ids": [
+        1364
+      ],
+      "group_id": "GRP-0013",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0050",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:17:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.88s)",
+      "evidence_line_ids": [
+        1365,
+        1366,
+        1367
+      ],
+      "group_id": "GRP-0013",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0051",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:20:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.72s)",
+      "evidence_line_ids": [
+        1368,
+        1369,
+        1370
+      ],
+      "group_id": "GRP-0013",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0052",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:35:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.93s)",
+      "evidence_line_ids": [
+        1371
+      ],
+      "group_id": "GRP-0014",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0053",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:36:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.92,
+      "detection_type": "DRIFT_ANOMALY",
+      "trigger_reason": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+10.98s)",
+      "evidence_line_ids": [
+        1372
+      ],
+      "group_id": "GRP-0014",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0076",
       "dataset_id": "BGL",
       "service": "mmcs",
       "timestamp": "2005-09-20T12:06:00+00:00",
-      "severity": "MEDIUM",
-      "anomaly_score": 0.6057,
+      "severity": "LOW",
+      "anomaly_score": 0.5427,
       "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.61); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)",
       "evidence_line_ids": [
         1415,
         1416,
         1417
       ],
-      "group_id": "GRP-0007",
+      "group_id": "GRP-0015",
       "environment": "production",
       "version": "unknown",
       "tier": "control_plane",
@@ -592,20 +1851,20 @@
       "bosch_alias": "mmcs"
     },
     {
-      "incident_id": "INC-0008",
+      "incident_id": "INC-0071",
       "dataset_id": "BGL",
       "service": "mmcs",
       "timestamp": "2005-09-20T12:09:00+00:00",
       "severity": "MEDIUM",
-      "anomaly_score": 0.6562,
+      "anomaly_score": 0.5902,
       "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.66); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.59); Rolling Z-Score unavailable (insufficient historical baseline)",
       "evidence_line_ids": [
         1423,
         1424,
         1425
       ],
-      "group_id": "GRP-0007",
+      "group_id": "GRP-0015",
       "environment": "production",
       "version": "unknown",
       "tier": "control_plane",
@@ -616,20 +1875,20 @@
       "bosch_alias": "mmcs"
     },
     {
-      "incident_id": "INC-0014",
+      "incident_id": "INC-0078",
       "dataset_id": "BGL",
       "service": "mmcs",
       "timestamp": "2005-09-20T12:12:00+00:00",
       "severity": "LOW",
-      "anomaly_score": 0.555,
+      "anomaly_score": 0.5157,
       "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.52)",
       "evidence_line_ids": [
         1435,
         1436,
         1437
       ],
-      "group_id": "GRP-0007",
+      "group_id": "GRP-0015",
       "environment": "production",
       "version": "unknown",
       "tier": "control_plane",
@@ -640,12 +1899,12 @@
       "bosch_alias": "mmcs"
     },
     {
-      "incident_id": "INC-0005",
+      "incident_id": "INC-0068",
       "dataset_id": "BGL",
       "service": "kernel",
       "timestamp": "2005-11-04T09:59:00+00:00",
       "severity": "HIGH",
-      "anomaly_score": 0.7147,
+      "anomaly_score": 0.7119,
       "detection_type": "STATISTICAL_ANOMALY",
       "trigger_reason": "template_rarity (standard) Z-score = +21.82 (|z|=21.82 >= 3.0)",
       "evidence_line_ids": [
@@ -664,18 +1923,18 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0017",
+      "incident_id": "INC-0073",
       "dataset_id": "BGL",
       "service": "kernel",
-      "timestamp": "2005-11-14T18:25:00+00:00",
-      "severity": "LOW",
-      "anomaly_score": 0.5373,
-      "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "timestamp": "2005-12-01T08:38:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.5626,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "unique_templates (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
       "evidence_line_ids": [
-        1748,
-        1749,
-        1750
+        1896,
+        1897,
+        1894
       ],
       "group_id": null,
       "environment": "production",
@@ -690,59 +1949,43 @@
       "bosch_alias": "kernel"
     },
     {
-      "incident_id": "INC-0012",
+      "incident_id": "INC-0074",
       "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-12-01T08:38:00+00:00",
-      "severity": "MEDIUM",
-      "anomaly_score": 0.5848,
-      "detection_type": "STATISTICAL_ANOMALY",
-      "trigger_reason": "unique_templates (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
-      "evidence_line_ids": [
-        1896,
-        1897,
-        1894
-      ],
-      "group_id": "GRP-0008",
-      "environment": "production",
-      "version": "unknown",
-      "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
-      "dependents": [
-        "app"
-      ],
-      "bosch_alias": "kernel"
-    },
-    {
-      "incident_id": "INC-0024",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "timestamp": "2005-12-01T08:47:00+00:00",
+      "service": "hardware",
+      "timestamp": "2005-12-03T09:29:00+00:00",
       "severity": "LOW",
-      "anomaly_score": 0.5124,
+      "anomaly_score": 0.5562,
       "detection_type": "MULTIVARIATE_ANOMALY",
-      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.56); Rolling Z-Score unavailable (insufficient historical baseline)",
       "evidence_line_ids": [
-        1918,
-        1919,
-        1920
+        1934
       ],
-      "group_id": "GRP-0008",
+      "group_id": null,
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
-      "depends_on": [
-        "hardware"
-      ],
+      "depends_on": [],
       "dependents": [
-        "app"
+        "discovery",
+        "kernel",
+        "mmcs"
       ],
-      "bosch_alias": "kernel"
+      "bosch_alias": "hardware"
     }
   ],
   "nodes": [
+    {
+      "id": "hardware",
+      "label": "hardware",
+      "dataset_id": "BGL",
+      "bosch_alias": "hardware",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "anomaly_count": 2,
+      "max_severity": "LOW",
+      "status": "anomalous"
+    },
     {
       "id": "kernel",
       "label": "kernel",
@@ -751,7 +1994,7 @@
       "environment": "production",
       "version": "unknown",
       "tier": "compute",
-      "anomaly_count": 25,
+      "anomaly_count": 74,
       "max_severity": "CRITICAL",
       "status": "anomalous"
     },
@@ -764,7 +2007,7 @@
       "version": "unknown",
       "tier": "control_plane",
       "anomaly_count": 4,
-      "max_severity": "CRITICAL",
+      "max_severity": "MEDIUM",
       "status": "anomalous"
     }
   ],
@@ -779,17 +2022,18 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0018",
         "INC-0001",
-        "INC-0022",
-        "INC-0027"
+        "INC-0002",
+        "INC-0003",
+        "INC-0004",
+        "INC-0005"
       ],
-      "start_time": "2005-06-14T09:54:00+00:00",
-      "end_time": "2005-06-14T09:59:00+00:00",
-      "severity": "CRITICAL",
+      "start_time": "2005-06-14T09:36:00+00:00",
+      "end_time": "2005-06-14T09:43:00+00:00",
+      "severity": "HIGH",
       "lag_seconds": 0.0,
-      "correlation_confidence": 0.42,
-      "summary": "4 repeated anomalies on kernel (no cross-service link)."
+      "correlation_confidence": 0.386,
+      "summary": "5 repeated anomalies on kernel (no cross-service link)."
     },
     {
       "group_id": "GRP-0002",
@@ -800,16 +2044,15 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0019",
-        "INC-0004",
-        "INC-0015"
+        "INC-0058",
+        "INC-0066"
       ],
-      "start_time": "2005-06-14T10:17:00+00:00",
-      "end_time": "2005-06-14T10:26:00+00:00",
+      "start_time": "2005-06-14T09:55:00+00:00",
+      "end_time": "2005-06-14T09:59:00+00:00",
       "severity": "HIGH",
       "lag_seconds": 0.0,
-      "correlation_confidence": 0.32,
-      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+      "correlation_confidence": 0.38,
+      "summary": "2 repeated anomalies on kernel (no cross-service link)."
     },
     {
       "group_id": "GRP-0003",
@@ -820,16 +2063,21 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0026",
-        "INC-0002",
-        "INC-0021"
+        "INC-0065",
+        "INC-0006",
+        "INC-0007",
+        "INC-0008",
+        "INC-0009",
+        "INC-0056",
+        "INC-0010",
+        "INC-0011"
       ],
-      "start_time": "2005-06-14T10:36:00+00:00",
-      "end_time": "2005-06-14T10:44:00+00:00",
-      "severity": "CRITICAL",
+      "start_time": "2005-06-14T10:18:00+00:00",
+      "end_time": "2005-06-14T10:28:00+00:00",
+      "severity": "HIGH",
       "lag_seconds": 0.0,
-      "correlation_confidence": 0.34,
-      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+      "correlation_confidence": 0.361,
+      "summary": "8 repeated anomalies on kernel (no cross-service link)."
     },
     {
       "group_id": "GRP-0004",
@@ -840,16 +2088,18 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0025",
-        "INC-0020",
-        "INC-0016"
+        "INC-0012",
+        "INC-0013",
+        "INC-0014",
+        "INC-0067",
+        "INC-0015"
       ],
-      "start_time": "2005-06-14T10:51:00+00:00",
-      "end_time": "2005-06-14T10:58:00+00:00",
-      "severity": "LOW",
+      "start_time": "2005-06-14T10:30:00+00:00",
+      "end_time": "2005-06-14T10:37:00+00:00",
+      "severity": "HIGH",
       "lag_seconds": 0.0,
-      "correlation_confidence": 0.36,
-      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+      "correlation_confidence": 0.386,
+      "summary": "5 repeated anomalies on kernel (no cross-service link)."
     },
     {
       "group_id": "GRP-0005",
@@ -860,8 +2110,127 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0006",
-        "INC-0013"
+        "INC-0016",
+        "INC-0017",
+        "INC-0055",
+        "INC-0059",
+        "INC-0018",
+        "INC-0019",
+        "INC-0020",
+        "INC-0021",
+        "INC-0022",
+        "INC-0062"
+      ],
+      "start_time": "2005-06-14T10:41:00+00:00",
+      "end_time": "2005-06-14T10:51:00+00:00",
+      "severity": "CRITICAL",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.373,
+      "summary": "10 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0006",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0023",
+        "INC-0024",
+        "INC-0060",
+        "INC-0057",
+        "INC-0025",
+        "INC-0026",
+        "INC-0027",
+        "INC-0061"
+      ],
+      "start_time": "2005-06-14T10:52:00+00:00",
+      "end_time": "2005-06-14T11:02:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.377,
+      "summary": "8 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0007",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0028",
+        "INC-0029",
+        "INC-0030",
+        "INC-0031",
+        "INC-0032",
+        "INC-0033"
+      ],
+      "start_time": "2005-06-14T11:03:00+00:00",
+      "end_time": "2005-06-14T11:13:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.356,
+      "summary": "6 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0008",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0034",
+        "INC-0035",
+        "INC-0036",
+        "INC-0037"
+      ],
+      "start_time": "2005-06-14T11:14:00+00:00",
+      "end_time": "2005-06-14T11:20:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.4,
+      "summary": "4 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0009",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0038",
+        "INC-0039",
+        "INC-0063",
+        "INC-0040",
+        "INC-0041",
+        "INC-0042"
+      ],
+      "start_time": "2005-06-14T11:26:00+00:00",
+      "end_time": "2005-06-14T11:34:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.392,
+      "summary": "6 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0010",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0069",
+        "INC-0075"
       ],
       "start_time": "2005-06-26T09:31:00+00:00",
       "end_time": "2005-06-26T09:33:00+00:00",
@@ -871,7 +2240,7 @@
       "summary": "2 repeated anomalies on kernel (no cross-service link)."
     },
     {
-      "group_id": "GRP-0006",
+      "group_id": "GRP-0011",
       "dataset_id": "BGL",
       "scope": "single_service",
       "root_service": "kernel",
@@ -879,18 +2248,80 @@
         "kernel"
       ],
       "incident_ids": [
-        "INC-0003",
-        "INC-0029"
+        "INC-0043",
+        "INC-0044"
       ],
-      "start_time": "2005-08-28T02:57:00+00:00",
-      "end_time": "2005-08-28T03:00:00+00:00",
+      "start_time": "2005-06-29T18:13:00+00:00",
+      "end_time": "2005-06-29T18:20:00+00:00",
       "severity": "HIGH",
       "lag_seconds": 0.0,
-      "correlation_confidence": 0.41,
+      "correlation_confidence": 0.29,
       "summary": "2 repeated anomalies on kernel (no cross-service link)."
     },
     {
-      "group_id": "GRP-0007",
+      "group_id": "GRP-0012",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0064",
+        "INC-0080",
+        "INC-0054",
+        "INC-0046"
+      ],
+      "start_time": "2005-08-28T02:57:00+00:00",
+      "end_time": "2005-08-28T03:07:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.34,
+      "summary": "4 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0013",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0047",
+        "INC-0048",
+        "INC-0049",
+        "INC-0050",
+        "INC-0051"
+      ],
+      "start_time": "2005-08-28T03:11:00+00:00",
+      "end_time": "2005-08-28T03:20:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.38,
+      "summary": "5 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0014",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0052",
+        "INC-0053"
+      ],
+      "start_time": "2005-08-28T03:35:00+00:00",
+      "end_time": "2005-08-28T03:36:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.47,
+      "summary": "2 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0015",
       "dataset_id": "BGL",
       "scope": "single_service",
       "root_service": "mmcs",
@@ -898,9 +2329,9 @@
         "mmcs"
       ],
       "incident_ids": [
-        "INC-0010",
-        "INC-0008",
-        "INC-0014"
+        "INC-0076",
+        "INC-0071",
+        "INC-0078"
       ],
       "start_time": "2005-09-20T12:06:00+00:00",
       "end_time": "2005-09-20T12:12:00+00:00",
@@ -908,25 +2339,6 @@
       "lag_seconds": 0.0,
       "correlation_confidence": 0.38,
       "summary": "3 repeated anomalies on mmcs (no cross-service link)."
-    },
-    {
-      "group_id": "GRP-0008",
-      "dataset_id": "BGL",
-      "scope": "single_service",
-      "root_service": "kernel",
-      "affected_services": [
-        "kernel"
-      ],
-      "incident_ids": [
-        "INC-0012",
-        "INC-0024"
-      ],
-      "start_time": "2005-12-01T08:38:00+00:00",
-      "end_time": "2005-12-01T08:47:00+00:00",
-      "severity": "MEDIUM",
-      "lag_seconds": 0.0,
-      "correlation_confidence": 0.23,
-      "summary": "2 repeated anomalies on kernel (no cross-service link)."
     }
   ],
   "timeline": [
@@ -935,168 +2347,558 @@
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0011",
+      "incident_id": "INC-0072",
       "group_id": null,
       "severity": "MEDIUM",
       "description": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)"
     },
     {
-      "timestamp": "2005-06-14T09:54:00+00:00",
+      "timestamp": "2005-06-14T09:36:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0018",
+      "incident_id": "INC-0001",
       "group_id": "GRP-0001",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.53)"
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+11.96s)"
+    },
+    {
+      "timestamp": "2005-06-14T09:37:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0002",
+      "group_id": "GRP-0001",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.57s)"
+    },
+    {
+      "timestamp": "2005-06-14T09:41:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0003",
+      "group_id": "GRP-0001",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.03s)"
+    },
+    {
+      "timestamp": "2005-06-14T09:42:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0004",
+      "group_id": "GRP-0001",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.64s)"
+    },
+    {
+      "timestamp": "2005-06-14T09:43:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0005",
+      "group_id": "GRP-0001",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.10s)"
     },
     {
       "timestamp": "2005-06-14T09:55:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0001",
-      "group_id": "GRP-0001",
-      "severity": "CRITICAL",
-      "description": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
-    },
-    {
-      "timestamp": "2005-06-14T09:56:00+00:00",
-      "event_type": "anomaly",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "incident_id": "INC-0022",
-      "group_id": "GRP-0001",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.52)"
+      "incident_id": "INC-0058",
+      "group_id": "GRP-0002",
+      "severity": "HIGH",
+      "description": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0)"
     },
     {
       "timestamp": "2005-06-14T09:59:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0027",
-      "group_id": "GRP-0001",
-      "severity": "MEDIUM",
-      "description": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0)"
-    },
-    {
-      "timestamp": "2005-06-14T10:17:00+00:00",
-      "event_type": "anomaly",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "incident_id": "INC-0019",
+      "incident_id": "INC-0066",
       "group_id": "GRP-0002",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.53); Rolling Z-Score unavailable (insufficient historical baseline)"
+      "severity": "MEDIUM",
+      "description": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.02s), slope=+0.482/win (R2=0.81)"
     },
     {
       "timestamp": "2005-06-14T10:18:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0004",
-      "group_id": "GRP-0002",
+      "incident_id": "INC-0065",
+      "group_id": "GRP-0003",
       "severity": "HIGH",
       "description": "template_rarity (standard) Z-score = +8.39 (|z|=8.39 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-14T10:19:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0006",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.49s), slope=+0.712/win (R2=0.88)"
+    },
+    {
+      "timestamp": "2005-06-14T10:20:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0007",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.52s), slope=+0.759/win (R2=0.92)"
+    },
+    {
+      "timestamp": "2005-06-14T10:21:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0008",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.10s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:23:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0009",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.07s)"
     },
     {
       "timestamp": "2005-06-14T10:26:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0015",
-      "group_id": "GRP-0002",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+      "incident_id": "INC-0056",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.56s); Isolation Forest model-level multivariate outlier (score=0.57)"
+    },
+    {
+      "timestamp": "2005-06-14T10:27:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0010",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.74s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:28:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0011",
+      "group_id": "GRP-0003",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.15s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:30:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0012",
+      "group_id": "GRP-0004",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.66s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:31:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0013",
+      "group_id": "GRP-0004",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.90s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:32:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0014",
+      "group_id": "GRP-0004",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.60s)"
     },
     {
       "timestamp": "2005-06-14T10:36:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0026",
-      "group_id": "GRP-0003",
+      "incident_id": "INC-0067",
+      "group_id": "GRP-0004",
       "severity": "MEDIUM",
-      "description": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0)"
+      "description": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.56s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:37:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0015",
+      "group_id": "GRP-0004",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.64s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:41:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0016",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.63s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:42:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0017",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.62s)"
     },
     {
       "timestamp": "2005-06-14T10:43:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0002",
-      "group_id": "GRP-0003",
+      "incident_id": "INC-0055",
+      "group_id": "GRP-0005",
       "severity": "CRITICAL",
-      "description": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.60)"
+      "description": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.14s); Isolation Forest model-level multivariate outlier (score=0.60)"
     },
     {
       "timestamp": "2005-06-14T10:44:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
+      "incident_id": "INC-0059",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.70s); Isolation Forest model-level multivariate outlier (score=0.53)"
+    },
+    {
+      "timestamp": "2005-06-14T10:45:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0018",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.75s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:47:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0019",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.53s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:48:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0020",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.84s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:49:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
       "incident_id": "INC-0021",
-      "group_id": "GRP-0003",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.52)"
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.80s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:50:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0022",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.95s)"
     },
     {
       "timestamp": "2005-06-14T10:51:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0025",
-      "group_id": "GRP-0004",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
+      "incident_id": "INC-0062",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.67s); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T10:52:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0023",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.50s)"
+    },
+    {
+      "timestamp": "2005-06-14T10:54:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0024",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.90s)"
     },
     {
       "timestamp": "2005-06-14T10:57:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0020",
-      "group_id": "GRP-0004",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.53)"
+      "incident_id": "INC-0060",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.92s); Isolation Forest model-level multivariate outlier (score=0.53)"
     },
     {
       "timestamp": "2005-06-14T10:58:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0016",
-      "group_id": "GRP-0004",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+      "incident_id": "INC-0057",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.81s); Isolation Forest model-level multivariate outlier (score=0.56)"
+    },
+    {
+      "timestamp": "2005-06-14T10:59:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0025",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.12s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:00:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0026",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+7.07s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:01:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0027",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.05s)"
     },
     {
       "timestamp": "2005-06-14T11:02:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0023",
-      "group_id": null,
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
+      "incident_id": "INC-0061",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.54s); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T11:03:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0028",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.07s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:05:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0029",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+8.17s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:09:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0030",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+6.25s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:10:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0031",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+5.61s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:12:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0032",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.90s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:13:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0033",
+      "group_id": "GRP-0007",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+4.20s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:14:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0034",
+      "group_id": "GRP-0008",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.37s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:15:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0035",
+      "group_id": "GRP-0008",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+3.13s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:17:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0036",
+      "group_id": "GRP-0008",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.90s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:20:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0037",
+      "group_id": "GRP-0008",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.95s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:26:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0038",
+      "group_id": "GRP-0009",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.50s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:29:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0039",
+      "group_id": "GRP-0009",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.56s)"
     },
     {
       "timestamp": "2005-06-14T11:30:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0009",
-      "group_id": null,
+      "incident_id": "INC-0063",
+      "group_id": "GRP-0009",
       "severity": "HIGH",
-      "description": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
+      "description": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.91s); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T11:32:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0040",
+      "group_id": "GRP-0009",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+2.37s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:33:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0041",
+      "group_id": "GRP-0009",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.82s)"
+    },
+    {
+      "timestamp": "2005-06-14T11:34:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0042",
+      "group_id": "GRP-0009",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.49s)"
     },
     {
       "timestamp": "2005-06-26T09:31:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0006",
-      "group_id": "GRP-0005",
+      "incident_id": "INC-0069",
+      "group_id": "GRP-0010",
       "severity": "HIGH",
       "description": "template_rarity (standard) Z-score = +14.99 (|z|=14.99 >= 3.0)"
     },
@@ -1105,17 +2907,47 @@
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0013",
-      "group_id": "GRP-0005",
+      "incident_id": "INC-0075",
+      "group_id": "GRP-0010",
       "severity": "MEDIUM",
       "description": "log_volume (mad) Z-score = +5.00 (|z|=5.00 >= 3.0); template_rarity (standard) Z-score = +4.28 (|z|=4.28 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-29T18:13:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0043",
+      "group_id": "GRP-0011",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+38.43s)"
+    },
+    {
+      "timestamp": "2005-06-29T18:20:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0044",
+      "group_id": "GRP-0011",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+37.52s)"
+    },
+    {
+      "timestamp": "2005-06-29T18:25:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0045",
+      "group_id": null,
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+36.65s)"
     },
     {
       "timestamp": "2005-07-23T17:55:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0028",
+      "incident_id": "INC-0079",
       "group_id": null,
       "severity": "MEDIUM",
       "description": "template_rarity (standard) Z-score = +3.51 (|z|=3.51 >= 3.0)"
@@ -1125,18 +2957,28 @@
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "mmcs",
-      "incident_id": "INC-0007",
+      "incident_id": "INC-0070",
       "group_id": null,
-      "severity": "CRITICAL",
-      "description": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
+      "severity": "MEDIUM",
+      "description": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-08-05T10:23:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "hardware",
+      "incident_id": "INC-0077",
+      "group_id": null,
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)"
     },
     {
       "timestamp": "2005-08-28T02:57:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0003",
-      "group_id": "GRP-0006",
+      "incident_id": "INC-0064",
+      "group_id": "GRP-0012",
       "severity": "HIGH",
       "description": "template_rarity (standard) Z-score = +25.00 (|z|=25.00 >= 3.0)"
     },
@@ -1145,80 +2987,150 @@
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0029",
-      "group_id": "GRP-0006",
+      "incident_id": "INC-0080",
+      "group_id": "GRP-0012",
       "severity": "MEDIUM",
       "description": "template_rarity (standard) Z-score = +3.49 (|z|=3.49 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-08-28T03:02:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0054",
+      "group_id": "GRP-0012",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: slope=+0.285/win (R2=0.89)"
+    },
+    {
+      "timestamp": "2005-08-28T03:07:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0046",
+      "group_id": "GRP-0012",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=6.32 (shift=+2.23s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:11:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0047",
+      "group_id": "GRP-0013",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=7.73 (shift=+2.16s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:15:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0048",
+      "group_id": "GRP-0013",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=8.97 (shift=+1.99s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:16:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0049",
+      "group_id": "GRP-0013",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.93s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:17:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0050",
+      "group_id": "GRP-0013",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.88s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:20:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0051",
+      "group_id": "GRP-0013",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+1.72s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:35:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0052",
+      "group_id": "GRP-0014",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+12.93s)"
+    },
+    {
+      "timestamp": "2005-08-28T03:36:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0053",
+      "group_id": "GRP-0014",
+      "severity": "HIGH",
+      "description": "Gradual drift on template_rarity: CUSUM=10.00 (shift=+10.98s)"
     },
     {
       "timestamp": "2005-09-20T12:06:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "mmcs",
-      "incident_id": "INC-0010",
-      "group_id": "GRP-0007",
-      "severity": "MEDIUM",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.61); Rolling Z-Score unavailable (insufficient historical baseline)"
+      "incident_id": "INC-0076",
+      "group_id": "GRP-0015",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)"
     },
     {
       "timestamp": "2005-09-20T12:09:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "mmcs",
-      "incident_id": "INC-0008",
-      "group_id": "GRP-0007",
+      "incident_id": "INC-0071",
+      "group_id": "GRP-0015",
       "severity": "MEDIUM",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.66); Rolling Z-Score unavailable (insufficient historical baseline)"
+      "description": "Isolation Forest model-level multivariate outlier (score=0.59); Rolling Z-Score unavailable (insufficient historical baseline)"
     },
     {
       "timestamp": "2005-09-20T12:12:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "mmcs",
-      "incident_id": "INC-0014",
-      "group_id": "GRP-0007",
+      "incident_id": "INC-0078",
+      "group_id": "GRP-0015",
       "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+      "description": "Isolation Forest model-level multivariate outlier (score=0.52)"
     },
     {
       "timestamp": "2005-11-04T09:59:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0005",
+      "incident_id": "INC-0068",
       "group_id": null,
       "severity": "HIGH",
       "description": "template_rarity (standard) Z-score = +21.82 (|z|=21.82 >= 3.0)"
-    },
-    {
-      "timestamp": "2005-11-14T18:25:00+00:00",
-      "event_type": "anomaly",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "incident_id": "INC-0017",
-      "group_id": null,
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)"
     },
     {
       "timestamp": "2005-12-01T08:38:00+00:00",
       "event_type": "anomaly",
       "dataset_id": "BGL",
       "service": "kernel",
-      "incident_id": "INC-0012",
-      "group_id": "GRP-0008",
+      "incident_id": "INC-0073",
+      "group_id": null,
       "severity": "MEDIUM",
       "description": "unique_templates (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)"
-    },
-    {
-      "timestamp": "2005-12-01T08:47:00+00:00",
-      "event_type": "anomaly",
-      "dataset_id": "BGL",
-      "service": "kernel",
-      "incident_id": "INC-0024",
-      "group_id": "GRP-0008",
-      "severity": "LOW",
-      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
     },
     {
       "timestamp": "2005-12-01T08:47:00+00:00",
@@ -1229,6 +3141,16 @@
       "previous_value": 2.0,
       "value": 10.0,
       "description": "log_volume rose from 2 to 10"
+    },
+    {
+      "timestamp": "2005-12-03T09:29:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "hardware",
+      "incident_id": "INC-0074",
+      "group_id": null,
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.56); Rolling Z-Score unavailable (insufficient historical baseline)"
     }
   ]
 }
