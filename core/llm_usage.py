@@ -13,6 +13,7 @@ from core import config as cfg
 logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
+_SESSION_START: str = datetime.now(timezone.utc).isoformat()
 LLM_USAGE_LOG_PATH: Path = cfg.OUTPUTS_DIR / "llm_usage.jsonl"
 
 
@@ -101,8 +102,13 @@ def record_llm_usage(
     return entry
 
 
-def get_usage_summary(limit: int = 25, log_path: Optional[Path] = None) -> dict[str, Any]:
-    """Aggregate token utilization from the JSONL usage log."""
+def get_usage_summary(
+    limit: int = 25,
+    log_path: Optional[Path] = None,
+    *,
+    session_only: bool = True,
+) -> dict[str, Any]:
+    """Aggregate token utilization from the JSONL usage log (scoped to current session by default)."""
     dest = log_path or LLM_USAGE_LOG_PATH
     if not dest.exists():
         return {
@@ -122,7 +128,10 @@ def get_usage_summary(limit: int = 25, log_path: Optional[Path] = None) -> dict[
             if not line:
                 continue
             try:
-                records.append(json.loads(line))
+                rec = json.loads(line)
+                if session_only and str(rec.get("timestamp") or "") < _SESSION_START:
+                    continue
+                records.append(rec)
             except json.JSONDecodeError:
                 continue
 
