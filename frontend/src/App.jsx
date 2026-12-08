@@ -37,6 +37,7 @@ export default function App() {
   const [anomalies, setAnomalies] = useState([]);
   const [aliases, setAliases] = useState({});
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -55,6 +56,7 @@ export default function App() {
       setLogs(lgRes?.rows || lgRes?.logs || (Array.isArray(lgRes) ? lgRes : []));
       setAnomalies(Array.isArray(anRes) ? anRes : anRes?.anomalies || []);
       setAliases(alRes?.services || alRes || {});
+      setRefreshKey((k) => k + 1);
     } catch (err) {
       console.error("Telemetry fetch error:", err);
     } finally {
@@ -209,7 +211,7 @@ export default function App() {
 
           {activeTab === "graph" && <CausalForecast mapService={mapService} />}
 
-          {activeTab === "predictions" && <Predictions mapService={mapService} />}
+          {activeTab === "predictions" && <Predictions mapService={mapService} refreshKey={refreshKey} />}
 
           {activeTab === "advisor" && <Advisor />}
         </Suspense>

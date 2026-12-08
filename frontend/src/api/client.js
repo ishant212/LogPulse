@@ -44,6 +44,11 @@ export const api = {
   forecast: (params) => request(`/api/forecast?${query(params)}`),
   predictions: () => request("/api/predictions"),
   advisorDataset: () => request("/api/advisor/dataset"),
+  analyzePrediction: (predictionId) =>
+    request(`/api/predictions/${encodeURIComponent(predictionId)}/analyze`, {
+      method: "POST",
+    }),
+  advisorStatus: () => request("/api/advisor/status"),
   advisorChat: async (body, onEvent, signal) => {
     const res = await fetch(`${API_BASE_URL}/api/advisor/chat`, {
       method: "POST",

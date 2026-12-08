@@ -23,15 +23,20 @@ import argparse
 import json
 import logging
 import math
+import re
 import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal, Mapping, Optional, Sequence
+from typing import Any, Literal, Mapping, Optional, Sequence, TypedDict
 
 import numpy as np
 import pandas as pd
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_ollama import ChatOllama
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
 
 # Allow running directly via `python agents/prediction_agent.py`
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -1542,90 +1547,305 @@ def _load_ollama_settings(settings_path: Path | str = _PROJECT_ROOT / "config" /
         return defaults
 
 
+def _strip_thinking(text: str) -> str:
+    """Remove any <think>...</think> blocks emitted by reasoning models."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+
+class ServiceRiskAssessment(BaseModel):
+    """Structured risk prediction assessment produced by the LangGraph Qwen agent."""
+
+    risk_level: Literal["LOW", "MEDIUM", "HIGH"] = Field(
+        ...,
+        description="Overall operational risk level for the service.",
+    )
+    risk_score: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Operational risk score in [0.0, 1.0].",
+    )
+    risk_patterns: list[str] = Field(
+        default_factory=list,
+        description="Observed risk patterns (e.g., error_spike, increasing_latency).",
+    )
+    impact: str = Field(
+        ...,
+        min_length=1,
+        description="Concise 1-2 sentence operational impact grounded in the metrics.",
+    )
+    recommended_actions: list[str] = Field(
+        ...,
+        min_length=1,
+        max_length=5,
+        description="2-4 concrete SRE investigation or mitigation steps.",
+    )
+    confidence: float = Field(
+        default=0.75,
+        ge=0.0,
+        le=1.0,
+        description="Confidence in [0.0, 1.0] based on metric trends and anomalies.",
+    )
+
+
+class PredictionState(TypedDict, total=False):
+    """LangGraph state for evaluating a single service prediction."""
+
+    prediction: dict[str, Any]
+    context_text: str
+    use_llm: bool
+    model: str
+    base_url: str
+    assessment: dict[str, Any]
+    source: str
+    error: Optional[str]
+
+
+_PREDICTION_SYSTEM_PROMPT = (
+    "You are an SRE incident prediction agent analyzing per-service telemetry trends "
+    "(causal OLS slopes, EWMA acceleration, threshold time-to-breach, active anomalies, "
+    "and upstream dependency risks). Base your assessment strictly on the provided metrics. "
+    "Do not invent metrics or numbers not present in the input. Return concise impact and "
+    "2-4 concrete recommended_actions."
+)
+
+
+def _format_prediction_context(pred: dict[str, Any]) -> str:
+    metrics_raw = (pred.get("evidence_metrics") or {}).get("metrics") or {}
+    compact_metrics = {
+        k: {
+            "current": v.get("current"),
+            "ols_slope": v.get("ols_slope"),
+            "ols_trend": v.get("ols_trend"),
+            "r_squared": v.get("r_squared"),
+            "breach_threshold": v.get("breach_threshold"),
+            "time_to_breach_min": v.get("time_to_breach_min"),
+        }
+        for k, v in metrics_raw.items()
+        if isinstance(v, dict) and v.get("current") is not None
+    }
+    payload = {
+        "prediction_id": pred.get("prediction_id"),
+        "dataset_id": pred.get("dataset_id"),
+        "service": pred.get("service"),
+        "horizon_minutes": pred.get("horizon_minutes"),
+        "baseline_risk_level": pred.get("risk_level"),
+        "baseline_risk_score": pred.get("risk_score"),
+        "baseline_patterns": pred.get("risk_patterns"),
+        "time_to_breach_min": pred.get("time_to_breach_min"),
+        "dependency_contributions": pred.get("dependency_contributions"),
+        "metrics": compact_metrics,
+    }
+    return f"Telemetry:{json.dumps(payload, separators=(',', ':'), default=str)}"
+
+
+def _create_prediction_llm(model: str, base_url: str) -> ChatOllama:
+    return ChatOllama(
+        model=model,
+        base_url=base_url,
+        temperature=0.0,
+        reasoning=False,
+        num_ctx=2048,
+        num_predict=384,
+    )
+
+
+def _coerce_prediction_response(raw_response: Any) -> ServiceRiskAssessment:
+    if isinstance(raw_response, ServiceRiskAssessment):
+        return raw_response
+    if isinstance(raw_response, dict):
+        return ServiceRiskAssessment.model_validate(raw_response)
+    content = getattr(raw_response, "content", raw_response)
+    cleaned = _strip_thinking(str(content))
+    json_match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    if json_match:
+        return ServiceRiskAssessment.model_validate_json(json_match.group(0))
+    raise ValueError(f"Unparseable LLM prediction response: {cleaned[:200]}")
+
+
+def build_prediction_graph(*, llm: Any = None):
+    """Build and compile the LangGraph incident prediction workflow."""
+
+    def prepare_context(state: PredictionState) -> dict[str, Any]:
+        return {
+            "context_text": _format_prediction_context(state["prediction"]),
+            "error": None,
+        }
+
+    def route_mode(state: PredictionState) -> Literal["llm_predict", "deterministic_predict"]:
+        return "llm_predict" if state.get("use_llm", True) else "deterministic_predict"
+
+    def _deterministic_payload(pred: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "risk_level": pred.get("risk_level", "LOW"),
+            "risk_score": float(pred.get("risk_score") or 0.0),
+            "risk_patterns": list(pred.get("risk_patterns") or []),
+            "impact": str(pred.get("impact") or ""),
+            "recommended_actions": [
+                a["action"] if isinstance(a, dict) else str(a)
+                for a in (pred.get("recommended_actions") or [])
+            ],
+            "confidence": float(pred.get("confidence") or 0.5),
+        }
+
+    def llm_predict(state: PredictionState) -> dict[str, Any]:
+        pred = state["prediction"]
+        model = state.get("model") or "qwen3:8b"
+        base_url = state.get("base_url") or "http://localhost:11434"
+        messages = [
+            SystemMessage(content=_PREDICTION_SYSTEM_PROMPT),
+            HumanMessage(content=state["context_text"]),
+        ]
+        try:
+            active_llm = llm if llm is not None else _create_prediction_llm(model, base_url)
+            if hasattr(active_llm, "with_structured_output"):
+                raw = active_llm.with_structured_output(ServiceRiskAssessment).invoke(messages)
+            else:
+                raw = active_llm.invoke(messages)
+            parsed = _coerce_prediction_response(raw)
+            return {
+                "assessment": parsed.model_dump(),
+                "source": f"ollama:{model}",
+                "error": None,
+            }
+        except Exception as exc:
+            logger.warning(
+                "Ollama prediction failed for %s (%s); falling back to deterministic output.",
+                pred.get("service"),
+                exc,
+            )
+            return {
+                "assessment": _deterministic_payload(pred),
+                "source": "deterministic_fallback",
+                "error": str(exc),
+            }
+
+    def deterministic_predict(state: PredictionState) -> dict[str, Any]:
+        return {
+            "assessment": _deterministic_payload(state["prediction"]),
+            "source": "deterministic",
+        }
+
+    def finalize_prediction(state: PredictionState) -> dict[str, Any]:
+        pred = dict(state["prediction"])
+        source = state.get("source") or "deterministic"
+        assessment = dict(state.get("assessment") or {})
+        if source.startswith("ollama:"):
+            pred["risk_level"] = assessment.get("risk_level") or pred.get("risk_level")
+            pred["risk_score"] = round(float(assessment.get("risk_score", pred.get("risk_score", 0.0))), 4)
+            if assessment.get("risk_patterns"):
+                pred["risk_patterns"] = list(assessment["risk_patterns"])
+            if assessment.get("impact"):
+                pred["impact"] = str(assessment["impact"]).strip()
+            if assessment.get("confidence") is not None:
+                pred["confidence"] = round(float(assessment["confidence"]), 2)
+            actions_raw = assessment.get("recommended_actions") or []
+            if actions_raw:
+                pred["recommended_actions"] = [
+                    {
+                        "rank": idx + 1,
+                        "action": str(act).strip(),
+                        "priority": "HIGH" if pred["risk_level"] == "HIGH" else "MEDIUM",
+                        "rationale": f"Generated by LangGraph ({source})",
+                    }
+                    for idx, act in enumerate(actions_raw)
+                    if str(act).strip()
+                ]
+            pred["prediction_method"] = PREDICTION_METHOD_LLM
+        else:
+            pred["prediction_method"] = PREDICTION_METHOD_DETERMINISTIC
+
+        pred["agent_framework"] = "langgraph"
+        pred["llm_source"] = source
+        pred["analyzed_at"] = datetime.now(timezone.utc).isoformat()
+        if state.get("error"):
+            pred["fallback_reason"] = state["error"]
+        return {"prediction": pred}
+
+    graph = StateGraph(PredictionState)
+    graph.add_node("prepare_context", prepare_context)
+    graph.add_node("llm_predict", llm_predict)
+    graph.add_node("deterministic_predict", deterministic_predict)
+    graph.add_node("finalize_prediction", finalize_prediction)
+
+    graph.add_edge(START, "prepare_context")
+    graph.add_conditional_edges(
+        "prepare_context",
+        route_mode,
+        {
+            "llm_predict": "llm_predict",
+            "deterministic_predict": "deterministic_predict",
+        },
+    )
+    graph.add_edge("llm_predict", "finalize_prediction")
+    graph.add_edge("deterministic_predict", "finalize_prediction")
+    graph.add_edge("finalize_prediction", END)
+    return graph.compile()
+
+
+def analyze_prediction_with_langgraph(
+    prediction: dict[str, Any],
+    *,
+    model: Optional[str] = None,
+    base_url: Optional[str] = None,
+    use_llm: bool = True,
+    llm: Any = None,
+    compiled_graph: Any = None,
+    settings_path: Path | str = _PROJECT_ROOT / "config" / "settings.json",
+) -> dict[str, Any]:
+    """Run the LangGraph + Ollama prediction agent on a single service prediction record."""
+    cfg_ollama = _load_ollama_settings(settings_path)
+    resolved_model = model or cfg_ollama["reasoning_model"]
+    resolved_url = base_url or cfg_ollama["ollama_url"]
+    app_graph = compiled_graph or build_prediction_graph(llm=llm)
+    final_state = app_graph.invoke(
+        {
+            "prediction": prediction,
+            "use_llm": use_llm,
+            "model": resolved_model,
+            "base_url": resolved_url,
+        }
+    )
+    return final_state["prediction"]
+
+
 def _refine_with_ollama(
     predictions: list[dict[str, Any]],
     *,
     settings_path: Path | str = _PROJECT_ROOT / "config" / "settings.json",
     timeout_s: float = 12.0,
 ) -> tuple[bool, str, str]:
-    """Optionally refine MEDIUM/HIGH explanation wording via local Ollama.
-
-    Never alters numeric risk scores, confidence, recovery estimates, or evidence.
-    Returns ``(applied, model_name, status_message)``.
-    """
+    """Run LangGraph + Ollama over MEDIUM/HIGH predictions, falling back if offline."""
     cfg_ollama = _load_ollama_settings(settings_path)
     model_name = cfg_ollama["reasoning_model"]
-    targets = [p for p in predictions if p["risk_level"] in ("HIGH", "MEDIUM")]
-    if not targets:
+    target_indices = [
+        i for i, p in enumerate(predictions) if p["risk_level"] in ("HIGH", "MEDIUM")
+    ][:10]
+    if not target_indices:
         return False, model_name, "skipped_no_medium_or_high_risks"
 
-    compact_ctx = [
-        {
-            "prediction_id": p["prediction_id"],
-            "dataset_id": p["dataset_id"],
-            "service": p["service"],
-            "risk_level": p["risk_level"],
-            "risk_patterns": p["risk_patterns"],
-            "recommended_actions": [a["action"] for a in p["recommended_actions"]],
-            "impact": p["impact"],
-        }
-        for p in targets[:10]
-    ]
-
-    prompt = (
-        "You are an SRE assistant refining wording for deterministic incident predictions. "
-        "Do NOT invent any numbers, metrics, confidence scores, or recovery times. "
-        "Return ONLY valid JSON mapping prediction_id -> {\"impact\": str, \"action_notes\": [str, ...]}.\n"
-        f"Context:\n{json.dumps(compact_ctx)}"
-    )
-
-    payload = json.dumps(
-        {
-            "model": model_name,
-            "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            "format": "json",
-        }
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        f"{cfg_ollama['ollama_url']}/api/chat",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        content = (body.get("message") or {}).get("content") or body.get("response") or ""
-        parsed = json.loads(content)
-        if not isinstance(parsed, dict):
-            raise ValueError("LLM response JSON must be an object keyed by prediction_id.")
-    except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError) as exc:
-        logger.warning("Ollama refinement unavailable (%s); falling back to deterministic output.", exc)
-        return False, model_name, f"fallback_deterministic ({type(exc).__name__})"
-
-    refined_any = False
-    for p in targets:
-        pid = p["prediction_id"]
-        entry = parsed.get(pid)
-        if not isinstance(entry, dict):
-            continue
-        new_impact = entry.get("impact")
-        if isinstance(new_impact, str) and new_impact.strip():
-            p["impact"] = new_impact.strip()
-            refined_any = True
-        notes = entry.get("action_notes")
-        if isinstance(notes, list):
-            for idx, note in enumerate(notes):
-                if idx < len(p["recommended_actions"]) and isinstance(note, str) and note.strip():
-                    p["recommended_actions"][idx]["llm_note"] = note.strip()
-                    refined_any = True
-    if refined_any:
-        for p in targets:
-            p["prediction_method"] = PREDICTION_METHOD_LLM
+    shared_llm = _create_prediction_llm(model_name, cfg_ollama["ollama_url"])
+    compiled = build_prediction_graph(llm=shared_llm)
+    applied_any = False
+    last_err = ""
+    for idx in target_indices:
+        updated = analyze_prediction_with_langgraph(
+            predictions[idx],
+            model=model_name,
+            base_url=cfg_ollama["ollama_url"],
+            use_llm=True,
+            compiled_graph=compiled,
+            settings_path=settings_path,
+        )
+        predictions[idx] = updated
+        if str(updated.get("llm_source", "")).startswith("ollama:"):
+            applied_any = True
+        else:
+            last_err = str(updated.get("fallback_reason") or "unavailable")
+            break
+    if applied_any:
         return True, model_name, "applied"
-    return False, model_name, "fallback_deterministic (no_valid_refinements)"
+    return False, model_name, f"fallback_deterministic ({last_err})"
 
 
 # ---------------------------------------------------------------------------

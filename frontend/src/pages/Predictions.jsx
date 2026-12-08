@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Sparkles, Loader2 } from "lucide-react";
 import { api } from "../api/client";
 import { metricName, patternText } from "../lib/plain";
 
 const CARD = "bg-[#121215] border border-[#27272A] rounded-lg p-4";
-const SELECT = "bg-[#09090B] border border-[#27272A] rounded-md px-2 py-1 text-xs text-zinc-200";
 const RISK = {
   HIGH: "bg-rose-500/15 text-rose-300 border-rose-500/30",
   MEDIUM: "bg-amber-500/15 text-amber-300 border-amber-500/30",
@@ -30,9 +30,28 @@ function Stat({ label, value, note }) {
   );
 }
 
-function Detail({ item, mapService }) {
+function Detail({ item, mapService, onPredictionUpdated }) {
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState("");
   const metrics = Object.entries(item.evidence_metrics?.metrics || {}).filter(([, m]) => m.current != null);
+<<<<<<< HEAD
   const first = item.recommended_actions?.[0]?.action;
+=======
+
+  const runAnalysis = async () => {
+    setAnalyzing(true);
+    setAnalyzeError("");
+    try {
+      const updated = await api.analyzePrediction(item.prediction_id);
+      onPredictionUpdated?.(updated);
+    } catch (err) {
+      setAnalyzeError(err.message || "Prediction analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+>>>>>>> abce60d (Add LangGraph+Ollama prediction agent, scope predictions to input logs, and update agent workflow doc)
   return (
     <div className="space-y-4">
       <p className="text-xs text-sky-200 bg-sky-500/10 border border-sky-500/25 rounded-md p-3 leading-relaxed">
@@ -47,8 +66,22 @@ function Detail({ item, mapService }) {
         <h3 className="text-sm font-semibold text-zinc-100">
           {item.dataset_id} / {mapService(item.service)}
         </h3>
-        <span className="text-[11px] text-zinc-500 font-mono-tabular ml-auto">as of {stamp(item.prediction_timestamp)}</span>
+        {item.llm_source && (
+          <span className="px-1.5 py-0.5 rounded bg-[#09090B] text-sky-300 font-mono-tabular text-[10px] border border-[#27272A]">
+            {item.llm_source}
+          </span>
+        )}
+        <button
+          onClick={runAnalysis}
+          disabled={analyzing}
+          className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded transition-colors disabled:opacity-50"
+        >
+          {analyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+          {analyzing ? "Analyzing..." : item.llm_source?.startsWith("ollama:") ? "Re-run Qwen Analysis" : "Run Qwen Analysis"}
+        </button>
+        <span className="text-[11px] text-zinc-500 font-mono-tabular">as of {stamp(item.prediction_timestamp)}</span>
       </div>
+      {analyzeError && <p className="text-[11px] text-rose-400 font-mono-tabular">{analyzeError}</p>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <Stat label="Risk score (0 to 1)" value={number(item.risk_score)} note="a rating, not a probability" />
@@ -117,21 +150,17 @@ function Detail({ item, mapService }) {
   );
 }
 
-export default function Predictions({ mapService }) {
+export default function Predictions({ mapService, refreshKey = 0 }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [dataset, setDataset] = useState("");
   const [level, setLevel] = useState("");
   const [selectedId, setSelectedId] = useState("");
 
   useEffect(() => {
     api.predictions().then(setData).catch((err) => setError(err.message));
-  }, []);
+  }, [refreshKey]);
 
-  const inDataset = useMemo(
-    () => (data?.predictions || []).filter((p) => !dataset || p.dataset_id === dataset),
-    [data, dataset]
-  );
+  const inDataset = useMemo(() => data?.predictions || [], [data]);
   const shown = inDataset.filter((p) => !level || p.risk_level === level);
   const selected = shown.find((p) => p.prediction_id === selectedId) || shown[0];
 
@@ -148,15 +177,6 @@ export default function Predictions({ mapService }) {
   return (
     <div className="space-y-4">
       <div className={`${CARD} flex flex-wrap items-center gap-3 text-xs text-zinc-400`}>
-        <label className="flex items-center gap-2">
-          Dataset
-          <select className={SELECT} value={dataset} onChange={(e) => setDataset(e.target.value)}>
-            <option value="">All datasets</option>
-            {data.datasets.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-        </label>
         {["", ...LEVELS].map((l) => (
           <button
             key={l || "ALL"}
@@ -169,7 +189,7 @@ export default function Predictions({ mapService }) {
           </button>
         ))}
         <span className="ml-auto text-[11px] text-zinc-500">
-          Calculated {stamp(data.generated_at)} UTC · {data.horizon_minutes}-minute horizon
+          Generated from current input logs ({stamp(data.generated_at)} UTC) · {data.horizon_minutes}-minute horizon
         </span>
       </div>
 
@@ -195,7 +215,26 @@ export default function Predictions({ mapService }) {
           {!shown.length && <p className="text-[11px] text-zinc-500">Nothing at this risk level.</p>}
         </div>
         <div className={`${CARD} lg:col-span-8`}>
-          {selected ? <Detail item={selected} mapService={mapService} /> : <p className="text-xs text-zinc-500">Select a prediction.</p>}
+          {selected ? (
+            <Detail
+              item={selected}
+              mapService={mapService}
+              onPredictionUpdated={(updated) =>
+                setData((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        predictions: (prev.predictions || []).map((p) =>
+                          p.prediction_id === updated.prediction_id ? updated : p
+                        ),
+                      }
+                    : prev
+                )
+              }
+            />
+          ) : (
+            <p className="text-xs text-zinc-500">Select a prediction.</p>
+          )}
         </div>
       </div>
     </div>
