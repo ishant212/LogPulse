@@ -34,9 +34,7 @@ function Detail({ item, mapService, onPredictionUpdated }) {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState("");
   const metrics = Object.entries(item.evidence_metrics?.metrics || {}).filter(([, m]) => m.current != null);
-<<<<<<< HEAD
   const first = item.recommended_actions?.[0]?.action;
-=======
 
   const runAnalysis = async () => {
     setAnalyzing(true);
@@ -50,8 +48,6 @@ function Detail({ item, mapService, onPredictionUpdated }) {
       setAnalyzing(false);
     }
   };
-
->>>>>>> abce60d (Add LangGraph+Ollama prediction agent, scope predictions to input logs, and update agent workflow doc)
   return (
     <div className="space-y-4">
       <p className="text-xs text-sky-200 bg-sky-500/10 border border-sky-500/25 rounded-md p-3 leading-relaxed">
