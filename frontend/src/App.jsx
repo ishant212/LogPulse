@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import {
   Activity,
   ShieldAlert,
@@ -7,15 +7,15 @@ import {
   TrendingUp,
   Upload,
   RefreshCw,
-  Layers,
 } from "lucide-react";
 import { api } from "./api/client";
 import ExplorerBaselines from "./pages/ExplorerBaselines";
-import AnomalyEvidence from "./pages/AnomalyEvidence";
-import CausalForecast from "./pages/CausalForecast";
-import Advisor from "./pages/Advisor";
-import Predictions from "./pages/Predictions";
 import LogUpload from "./components/LogUpload";
+
+const AnomalyEvidence = lazy(() => import("./pages/AnomalyEvidence"));
+const CausalForecast = lazy(() => import("./pages/CausalForecast"));
+const Predictions = lazy(() => import("./pages/Predictions"));
+const Advisor = lazy(() => import("./pages/Advisor"));
 
 const TABS = [
   { id: "explore", label: "Telemetry & Baselines", code: "01", icon: Activity },
@@ -27,7 +27,7 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("explore");
-  const [profile, setProfile] = useState("raw"); // "raw" | "bosch"
+  const profile = "raw";
   const [uploadOpen, setUploadOpen] = useState(false);
   const [health, setHealth] = useState({ status: "connecting", mock: true });
   const [overview, setOverview] = useState(null);
@@ -44,7 +44,7 @@ export default function App() {
         api.health().catch(() => ({ status: "ok", mock: true })),
         api.overview(profile),
         api.baselines(profile).catch(() => null),
-        api.logs({ profile, limit: 1500 }),
+        api.logs({ profile, limit: 300 }),
         api.anomalies(profile),
         api.aliases().catch(() => ({})),
       ]);
@@ -106,31 +106,6 @@ export default function App() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2.5">
-          {/* Domain Topology Profile Switch */}
-          <div className="hidden sm:flex items-center bg-[#121215] p-0.5 rounded-md border border-[#27272A]">
-            <button
-              onClick={() => setProfile("raw")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
-                profile === "raw"
-                  ? "bg-[#27272A] text-zinc-100"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Raw Infra
-            </button>
-            <button
-              onClick={() => setProfile("bosch")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors flex items-center gap-1.5 ${
-                profile === "bosch"
-                  ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              <Layers className="w-3 h-3" />
-              AIoT Edge Map
-            </button>
-          </div>
-
           <button
             onClick={() => setUploadOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#121215] hover:bg-[#1C1C21] text-zinc-200 border border-[#27272A] rounded-md transition-colors"
@@ -184,37 +159,45 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5">
-        {activeTab === "explore" && (
-          <ExplorerBaselines
-            overview={overview}
-            baselines={baselines}
-            logs={logs}
-            mapService={mapService}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-xs font-mono-tabular text-zinc-500">
+              Loading view...
+            </div>
+          }
+        >
+          {activeTab === "explore" && (
+            <ExplorerBaselines
+              overview={overview}
+              baselines={baselines}
+              logs={logs}
+              mapService={mapService}
+            />
+          )}
 
-        {activeTab === "anomalies" && (
-          <AnomalyEvidence
-            anomalies={anomalies}
-            baselines={baselines}
-            overview={overview}
-            mapService={mapService}
-            profile={profile}
-            onIncidentUpdated={(updated) =>
-              setAnomalies((prev) =>
-                prev.map((item) =>
-                  item.incident_id === updated.incident_id ? updated : item
+          {activeTab === "anomalies" && (
+            <AnomalyEvidence
+              anomalies={anomalies}
+              baselines={baselines}
+              overview={overview}
+              mapService={mapService}
+              profile={profile}
+              onIncidentUpdated={(updated) =>
+                setAnomalies((prev) =>
+                  prev.map((item) =>
+                    item.incident_id === updated.incident_id ? updated : item
+                  )
                 )
-              )
-            }
-          />
-        )}
+              }
+            />
+          )}
 
-        {activeTab === "graph" && <CausalForecast mapService={mapService} />}
+          {activeTab === "graph" && <CausalForecast mapService={mapService} />}
 
-        {activeTab === "predictions" && <Predictions mapService={mapService} />}
+          {activeTab === "predictions" && <Predictions mapService={mapService} />}
 
-        {activeTab === "advisor" && <Advisor />}
+          {activeTab === "advisor" && <Advisor />}
+        </Suspense>
       </main>
 
       <LogUpload

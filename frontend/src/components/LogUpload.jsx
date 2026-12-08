@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { api } from "../api/client";
 
@@ -6,7 +6,26 @@ export default function LogUpload({ isOpen, onClose, onSuccess }) {
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
+  const [elapsed, setElapsed] = useState(0);
   const inputRef = useRef(null);
+  const pollRef = useRef(null);
+  const timerRef = useRef(null);
+
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) stopPolling();
+    return () => stopPolling();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -15,23 +34,67 @@ export default function LogUpload({ isOpen, onClose, onSuccess }) {
     setFile(selected);
     setStatus("idle");
     setMessage("");
+    setElapsed(0);
+  };
+
+  const finishSuccess = (summaryMsg) => {
+    stopPolling();
+    setStatus("success");
+    setMessage(summaryMsg);
+    setTimeout(() => {
+      onSuccess?.();
+      onClose();
+      setFile(null);
+      setStatus("idle");
+      setElapsed(0);
+    }, 600);
   };
 
   const handleSubmit = async () => {
     if (!file) return;
+    stopPolling();
     setStatus("uploading");
-    setMessage("Executing universal parser, rolling feature engine, and anomaly detector...");
+    setElapsed(0);
+    const startedAt = Date.now();
+    timerRef.current = setInterval(() => {
+      setElapsed(((Date.now() - startedAt) / 1000).toFixed(1));
+    }, 200);
+    setMessage("Parsing log stream, extracting features, and detecting anomalies...");
+
     try {
-      const res = await api.uploadLog(file);
-      setStatus("success");
-      setMessage(res?.message || `Ingested ${file.name} successfully.`);
-      setTimeout(() => {
-        onSuccess?.();
-        onClose();
-        setFile(null);
-        setStatus("idle");
-      }, 850);
+      const res = await api.uploadLog(file, { asyncJob: true, triageLlm: false });
+      if (res?.pipeline === "ok") {
+        finishSuccess(res?.message || `Ingested ${file.name} successfully.`);
+        return;
+      }
+      if (!res?.job_id) {
+        throw new Error(res?.log || "Unexpected pipeline response.");
+      }
+
+      const jobId = res.job_id;
+      pollRef.current = setInterval(async () => {
+        try {
+          const job = await api.jobStatus(jobId);
+          if (job.pipeline === "running") return;
+          if (job.pipeline === "ok") {
+            const detail =
+              job.total_events != null
+                ? `Ingested ${job.total_events} events (${job.total_anomalies ?? 0} anomalies) in ${job.elapsed_s ?? ((Date.now() - startedAt) / 1000).toFixed(1)}s.`
+                : `Ingested ${file.name} successfully.`;
+            finishSuccess(detail);
+          } else {
+            stopPolling();
+            setStatus("error");
+            setMessage(job.log || `Pipeline ${job.pipeline || "failed"}.`);
+          }
+        } catch (pollErr) {
+          stopPolling();
+          setStatus("error");
+          setMessage(pollErr.message || "Failed to check pipeline status.");
+        }
+      }, 400);
     } catch (err) {
+      stopPolling();
       setStatus("error");
       setMessage(err.message || "Ingestion pipeline failed.");
     }
@@ -128,7 +191,7 @@ export default function LogUpload({ isOpen, onClose, onSuccess }) {
             onClick={handleSubmit}
             className="px-4 py-1.5 text-xs font-semibold text-zinc-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-40 rounded transition-colors"
           >
-            {status === "uploading" ? "Running Pipeline..." : "Run Analysis"}
+            {status === "uploading" ? `Running Pipeline (${elapsed}s)...` : "Run Analysis"}
           </button>
         </div>
       </div>

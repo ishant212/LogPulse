@@ -22,6 +22,11 @@ DEFAULT_ALIASES = {
 _cache: dict[str, tuple[float, Any]] = {}
 
 
+def clear_cache() -> None:
+    """Clear in-memory artifact cache so subsequent reads reflect fresh pipeline outputs."""
+    _cache.clear()
+
+
 def _cached(path: Path, loader: Callable[[Path], Any]) -> Any:
     mtime = path.stat().st_mtime
     hit = _cache.get(str(path))

@@ -64,9 +64,11 @@ export const api = {
       lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
     }
   },
-  uploadLog: async (file) => {
+  uploadLog: async (file, { asyncJob = true, triageLlm = false } = {}) => {
     const formData = new FormData();
     formData.append("file", file);
-    return request("/api/upload", { method: "POST", body: formData });
+    const qs = query({ async_job: asyncJob, triage_llm: triageLlm });
+    return request(`/api/upload?${qs}`, { method: "POST", body: formData });
   },
+  jobStatus: (jobId) => request(`/api/jobs/${encodeURIComponent(jobId)}`),
 };

@@ -5,12 +5,14 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 
+from app import store
 from app.security import require_api_key
 from core import config as cfg
 
@@ -20,17 +22,54 @@ _JOBS_LOCK = threading.Lock()
 _JOBS: dict[str, dict[str, Any]] = {}
 
 
-def _run_pipeline_job(job_id: str, dest: Path, saved_as: str) -> None:
-    try:
-        proc = subprocess.run(
-            [sys.executable, str(cfg.PIPELINE_SCRIPT), "--input", str(dest)],
-            cwd=cfg.ROOT_DIR,
-            capture_output=True,
-            text=True,
-            timeout=cfg.PIPELINE_TIMEOUT_S,
+def _execute_pipeline(dest: Path, *, triage_llm: bool = False) -> tuple[str, str, dict[str, Any]]:
+    """Run the Day 1 pipeline in-process when using the default script, avoiding cold-start imports."""
+    default_script = (cfg.ROOT_DIR / "run_day1.py").resolve()
+    if cfg.PIPELINE_SCRIPT.resolve() == default_script:
+        from run_day1 import run_pipeline
+
+        res = run_pipeline(
+            dest,
+            enable_triage=triage_llm,
         )
-        status = "ok" if proc.returncode == 0 else "failed"
-        log_tail = (proc.stdout + proc.stderr)[-4000:]
+        store.clear_cache()
+        status = "ok" if not res.validation_errors else "failed"
+        summary = {
+            "total_events": res.total_events,
+            "total_windows": res.total_windows,
+            "total_anomalies": res.total_anomalies,
+            "datasets": res.dataset_ids,
+        }
+        log_tail = (
+            f"LogPulse pipeline complete: datasets={res.dataset_ids}, "
+            f"events={res.total_events}, windows={res.total_windows}, "
+            f"anomalies={res.total_anomalies}"
+        )
+        if res.validation_errors:
+            log_tail += "\n" + "\n".join(res.validation_errors)
+        return status, log_tail, summary
+
+    cmd = [sys.executable, str(cfg.PIPELINE_SCRIPT), "--input", str(dest)]
+    if not triage_llm:
+        cmd.append("--no-triage")
+    proc = subprocess.run(
+        cmd,
+        cwd=cfg.ROOT_DIR,
+        capture_output=True,
+        text=True,
+        timeout=cfg.PIPELINE_TIMEOUT_S,
+    )
+    store.clear_cache()
+    status = "ok" if proc.returncode == 0 else "failed"
+    log_tail = (proc.stdout + proc.stderr)[-4000:]
+    return status, log_tail, {}
+
+
+def _run_pipeline_job(job_id: str, dest: Path, saved_as: str, *, triage_llm: bool = False) -> None:
+    started = time.perf_counter()
+    summary: dict[str, Any] = {}
+    try:
+        status, log_tail, summary = _execute_pipeline(dest, triage_llm=triage_llm)
     except subprocess.TimeoutExpired:
         status = "timeout"
         log_tail = "Pipeline timed out"
@@ -38,12 +77,15 @@ def _run_pipeline_job(job_id: str, dest: Path, saved_as: str) -> None:
         status = "failed"
         log_tail = str(exc)
 
+    elapsed_s = round(time.perf_counter() - started, 2)
     with _JOBS_LOCK:
         _JOBS[job_id] = {
             "job_id": job_id,
             "saved_as": saved_as,
             "pipeline": status,
             "log": log_tail,
+            "elapsed_s": elapsed_s,
+            **summary,
         }
 
 
@@ -61,6 +103,7 @@ def upload(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     async_job: bool = Query(False),
+    triage_llm: bool = Query(False),
 ) -> dict:
     name = Path(file.filename or "").name
     if not name.lower().endswith((".log", ".txt")):
@@ -99,21 +142,16 @@ def upload(
                 "pipeline": "running",
                 "log": "",
             }
-        background_tasks.add_task(_run_pipeline_job, job_id, dest, saved_as)
+        background_tasks.add_task(_run_pipeline_job, job_id, dest, saved_as, triage_llm=triage_llm)
         return {"job_id": job_id, "saved_as": saved_as, "pipeline": "running"}
 
     try:
-        proc = subprocess.run(
-            [sys.executable, str(cfg.PIPELINE_SCRIPT), "--input", str(dest)],
-            cwd=cfg.ROOT_DIR,
-            capture_output=True,
-            text=True,
-            timeout=cfg.PIPELINE_TIMEOUT_S,
-        )
+        status, log_tail, summary = _execute_pipeline(dest, triage_llm=triage_llm)
     except subprocess.TimeoutExpired:
         raise HTTPException(status_code=504, detail="Pipeline timed out")
-    result["pipeline"] = "ok" if proc.returncode == 0 else "failed"
-    result["log"] = (proc.stdout + proc.stderr)[-4000:]
-    if proc.returncode != 0:
+    result["pipeline"] = status
+    result["log"] = log_tail
+    result.update(summary)
+    if status != "ok":
         raise HTTPException(status_code=500, detail=result)
     return result
