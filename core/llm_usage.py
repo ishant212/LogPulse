@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -15,6 +15,42 @@ logger = logging.getLogger(__name__)
 _LOCK = threading.Lock()
 _SESSION_START: str = datetime.now(timezone.utc).isoformat()
 LLM_USAGE_LOG_PATH: Path = cfg.OUTPUTS_DIR / "llm_usage.jsonl"
+
+
+def _marker(log_path: Path) -> Path:
+    return log_path.with_name("llm_session_start.txt")
+
+
+def start_new_session(log_path: Optional[Path] = None) -> None:
+    """Restart the session counter (called on each ingest). History is kept."""
+    marker = _marker(log_path or LLM_USAGE_LOG_PATH)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+
+
+def _session_start(log_path: Path) -> str:
+    """The later of server start and last ingest."""
+    marker = _marker(log_path)
+    ingested = marker.read_text(encoding="utf-8").strip() if marker.exists() else ""
+    return max(_SESSION_START, ingested)
+
+
+def _period_totals(records: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Calls and tokens for today and for the last 7 days, by local calendar date."""
+    today = datetime.now().astimezone().date()
+    first = {"today": today, "week": today - timedelta(days=6)}
+    totals = {name: {"calls": 0, "total_tokens": 0} for name in first}
+    for rec in records:
+        try:
+            day = datetime.fromisoformat(str(rec.get("timestamp"))).astimezone().date()
+        except ValueError:
+            continue
+        tokens = int(rec.get("total_tokens") or 0)
+        for name, start in first.items():
+            if day >= start:
+                totals[name]["calls"] += 1
+                totals[name]["total_tokens"] += tokens
+    return totals
 
 
 def extract_token_usage(message: Any) -> dict[str, Any]:
@@ -119,9 +155,12 @@ def get_usage_summary(
             "by_agent": {},
             "by_model": {},
             "recent": [],
+            **_period_totals([]),
         }
 
     records: list[dict[str, Any]] = []
+    history: list[dict[str, Any]] = []
+    since = _session_start(dest)
     with _LOCK:
         for raw_line in dest.read_text(encoding="utf-8").splitlines():
             line = raw_line.strip()
@@ -129,7 +168,8 @@ def get_usage_summary(
                 continue
             try:
                 rec = json.loads(line)
-                if session_only and str(rec.get("timestamp") or "") < _SESSION_START:
+                history.append(rec)
+                if session_only and str(rec.get("timestamp") or "") < since:
                     continue
                 records.append(rec)
             except json.JSONDecodeError:
@@ -176,4 +216,5 @@ def get_usage_summary(
         "by_agent": by_agent,
         "by_model": by_model,
         "recent": recent,
+        **_period_totals(history),
     }

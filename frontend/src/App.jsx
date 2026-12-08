@@ -148,7 +148,7 @@ export default function App() {
           {usageOpen && (
             <div className="absolute right-0 top-11 w-80 bg-[#121215] border border-[#27272A] rounded-lg shadow-xl p-3.5 z-50 text-xs space-y-3">
               <div className="flex items-center justify-between border-b border-[#27272A] pb-2">
-                <span className="font-semibold text-zinc-100">LLM Token Utilization</span>
+                <span className="font-semibold text-zinc-100">Tokens since last ingest</span>
                 <span className="text-[11px] font-mono-tabular text-zinc-400">
                   {llmUsage.total_calls || 0} calls
                 </span>
@@ -166,6 +166,15 @@ export default function App() {
                   <div className="text-[10px] text-zinc-500">TOTAL</div>
                   <div className="text-emerald-400 font-semibold">{(llmUsage.total_tokens || 0).toLocaleString()}</div>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-center font-mono-tabular">
+                {[["TODAY", llmUsage.today], ["LAST 7 DAYS", llmUsage.week]].map(([label, period]) => (
+                  <div key={label} className="bg-[#09090B] border border-[#27272A] rounded p-1.5">
+                    <div className="text-[10px] text-zinc-500">{label}</div>
+                    <div className="text-zinc-200">{(period?.total_tokens || 0).toLocaleString()} tok</div>
+                    <div className="text-[10px] text-zinc-500">{period?.calls || 0} calls</div>
+                  </div>
+                ))}
               </div>
               {Object.keys(llmUsage.by_agent || {}).length > 0 && (
                 <div className="space-y-1">

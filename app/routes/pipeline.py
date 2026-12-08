@@ -15,6 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Qu
 from app import store
 from app.security import require_api_key
 from core import config as cfg
+from core.llm_usage import start_new_session
 
 router = APIRouter(prefix="/api", tags=["pipeline"])
 
@@ -133,6 +134,7 @@ def upload(
         result["log"] = "run_day1.py not found; file saved only."
         return result
 
+    start_new_session()
     if async_job:
         job_id = uuid.uuid4().hex[:12]
         with _JOBS_LOCK:

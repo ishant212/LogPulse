@@ -79,5 +79,5 @@
     "http_5xx_count": "Ultra-sparse (0.19% corpus coverage) with zero variance (all 15 valid observations equal 0.0).",
     "http_failure_rate": "Ultra-sparse (0.19% corpus coverage, OpenStack only; 99.81% missing across corpus)."
   },
-  "generated_at": "2026-12-08T11:13:30.616215+00:00"
+  "generated_at": "2026-12-08T11:31:11.444883+00:00"
 }
