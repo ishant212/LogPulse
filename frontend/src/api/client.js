@@ -49,6 +49,7 @@ export const api = {
       method: "POST",
     }),
   advisorStatus: () => request("/api/advisor/status"),
+  llmUsage: (limit = 25) => request(`/api/llm/usage?limit=${limit}`),
   advisorChat: async (body, onEvent, signal) => {
     const res = await fetch(`${API_BASE_URL}/api/advisor/chat`, {
       method: "POST",

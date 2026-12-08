@@ -36,7 +36,9 @@ import pandas as pd
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from core.llm_usage import extract_token_usage, record_llm_usage
 
 # Allow running directly via `python agents/prediction_agent.py`
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -1555,37 +1557,20 @@ def _strip_thinking(text: str) -> str:
 class ServiceRiskAssessment(BaseModel):
     """Structured risk prediction assessment produced by the LangGraph Qwen agent."""
 
-    risk_level: Literal["LOW", "MEDIUM", "HIGH"] = Field(
-        ...,
-        description="Overall operational risk level for the service.",
-    )
-    risk_score: float = Field(
-        ...,
-        ge=0.0,
-        le=1.0,
-        description="Operational risk score in [0.0, 1.0].",
-    )
-    risk_patterns: list[str] = Field(
-        default_factory=list,
-        description="Observed risk patterns (e.g., error_spike, increasing_latency).",
-    )
-    impact: str = Field(
-        ...,
-        min_length=1,
-        description="Concise 1-2 sentence operational impact grounded in the metrics.",
-    )
-    recommended_actions: list[str] = Field(
-        ...,
-        min_length=1,
-        max_length=5,
-        description="2-4 concrete SRE investigation or mitigation steps.",
-    )
-    confidence: float = Field(
-        default=0.75,
-        ge=0.0,
-        le=1.0,
-        description="Confidence in [0.0, 1.0] based on metric trends and anomalies.",
-    )
+    risk_level: Literal["LOW", "MEDIUM", "HIGH"] = Field(..., description="Risk level.")
+    risk_score: float = Field(..., ge=0.0, le=1.0, description="Risk score 0..1.")
+    risk_patterns: list[str] = Field(default_factory=list, description="Pattern names.")
+    impact: str = Field(..., min_length=1, description="1-sentence operational impact.")
+    recommended_actions: list[str] = Field(..., min_length=1, max_length=3, description="2-3 concrete actions.")
+    confidence: float = Field(default=0.75, ge=0.0, le=1.0, description="Confidence 0..1.")
+
+    @field_validator("risk_score", "confidence", mode="before")
+    @classmethod
+    def _normalize_unit_interval(cls, value: Any) -> float:
+        num = float(value)
+        if 1.0 < num <= 100.0:
+            num = num / 100.0
+        return max(0.0, min(1.0, num))
 
 
 class PredictionState(TypedDict, total=False):
@@ -1597,16 +1582,14 @@ class PredictionState(TypedDict, total=False):
     model: str
     base_url: str
     assessment: dict[str, Any]
+    token_usage: dict[str, Any]
     source: str
     error: Optional[str]
 
 
 _PREDICTION_SYSTEM_PROMPT = (
-    "You are an SRE incident prediction agent analyzing per-service telemetry trends "
-    "(causal OLS slopes, EWMA acceleration, threshold time-to-breach, active anomalies, "
-    "and upstream dependency risks). Base your assessment strictly on the provided metrics. "
-    "Do not invent metrics or numbers not present in the input. Return concise impact and "
-    "2-4 concrete recommended_actions."
+    "SRE prediction agent. Given service metrics, slopes, TTB, and upstream dependencies, "
+    "return risk_level, risk_score, risk_patterns, 1-sentence impact, and 2-3 concrete actions. Never invent numbers."
 )
 
 
@@ -1614,29 +1597,37 @@ def _format_prediction_context(pred: dict[str, Any]) -> str:
     metrics_raw = (pred.get("evidence_metrics") or {}).get("metrics") or {}
     compact_metrics = {
         k: {
-            "current": v.get("current"),
-            "ols_slope": v.get("ols_slope"),
-            "ols_trend": v.get("ols_trend"),
-            "r_squared": v.get("r_squared"),
-            "breach_threshold": v.get("breach_threshold"),
-            "time_to_breach_min": v.get("time_to_breach_min"),
+            "cur": round(float(v["current"]), 3),
+            **(
+                {"slope": round(float(v["ols_slope"]), 4)}
+                if v.get("ols_slope") not in (None, 0, 0.0)
+                else {}
+            ),
+            **(
+                {"ttb": round(float(v["time_to_breach_min"]), 1)}
+                if v.get("time_to_breach_min") is not None
+                else {}
+            ),
         }
         for k, v in metrics_raw.items()
         if isinstance(v, dict) and v.get("current") is not None
     }
+    deps = [
+        f"{d.get('upstream_service')}(+{round(float(d.get('risk_contribution') or 0), 3)})"
+        for d in (pred.get("dependency_contributions") or [])[:4]
+        if isinstance(d, dict)
+    ]
     payload = {
-        "prediction_id": pred.get("prediction_id"),
-        "dataset_id": pred.get("dataset_id"),
-        "service": pred.get("service"),
-        "horizon_minutes": pred.get("horizon_minutes"),
-        "baseline_risk_level": pred.get("risk_level"),
-        "baseline_risk_score": pred.get("risk_score"),
-        "baseline_patterns": pred.get("risk_patterns"),
-        "time_to_breach_min": pred.get("time_to_breach_min"),
-        "dependency_contributions": pred.get("dependency_contributions"),
-        "metrics": compact_metrics,
+        "svc": pred.get("service"),
+        "h": pred.get("horizon_minutes"),
+        "base": [pred.get("risk_level"), pred.get("risk_score")],
+        "pat": pred.get("risk_patterns") or None,
+        "ttb": pred.get("time_to_breach_min"),
+        "up": deps or None,
+        "m": compact_metrics or None,
     }
-    return f"Telemetry:{json.dumps(payload, separators=(',', ':'), default=str)}"
+    compact = {k: v for k, v in payload.items() if v is not None}
+    return f"Telemetry:{json.dumps(compact, separators=(',', ':'), default=str)}"
 
 
 def _create_prediction_llm(model: str, base_url: str) -> ChatOllama:
@@ -1645,8 +1636,8 @@ def _create_prediction_llm(model: str, base_url: str) -> ChatOllama:
         base_url=base_url,
         temperature=0.0,
         reasoning=False,
-        num_ctx=2048,
-        num_predict=384,
+        num_ctx=1536,
+        num_predict=220,
     )
 
 
@@ -1699,12 +1690,34 @@ def build_prediction_graph(*, llm: Any = None):
         try:
             active_llm = llm if llm is not None else _create_prediction_llm(model, base_url)
             if hasattr(active_llm, "with_structured_output"):
-                raw = active_llm.with_structured_output(ServiceRiskAssessment).invoke(messages)
+                try:
+                    envelope = active_llm.with_structured_output(
+                        ServiceRiskAssessment, include_raw=True
+                    ).invoke(messages)
+                except TypeError:
+                    envelope = active_llm.with_structured_output(ServiceRiskAssessment).invoke(messages)
+                if isinstance(envelope, dict) and "raw" in envelope:
+                    raw_msg = envelope["raw"]
+                    raw = envelope.get("parsed") if envelope.get("parsed") is not None else raw_msg
+                else:
+                    raw_msg = envelope
+                    raw = envelope
             else:
-                raw = active_llm.invoke(messages)
+                raw_msg = active_llm.invoke(messages)
+                raw = raw_msg
             parsed = _coerce_prediction_response(raw)
+            usage = extract_token_usage(raw_msg)
+            if usage.get("total_tokens", 0) > 0:
+                record_llm_usage(
+                    "prediction",
+                    model,
+                    target_id=pred.get("prediction_id"),
+                    source=f"ollama:{model}",
+                    **usage,
+                )
             return {
                 "assessment": parsed.model_dump(),
+                "token_usage": usage,
                 "source": f"ollama:{model}",
                 "error": None,
             }
@@ -1730,6 +1743,17 @@ def build_prediction_graph(*, llm: Any = None):
         pred = dict(state["prediction"])
         source = state.get("source") or "deterministic"
         assessment = dict(state.get("assessment") or {})
+        drivers: list[str] = []
+        for d in (pred.get("dependency_contributions") or [])[:3]:
+            if isinstance(d, dict) and d.get("upstream_service"):
+                drivers.append(f"upstream {d['upstream_service']} (+{round(float(d.get('risk_contribution') or 0), 3)})")
+        for mname, mvals in ((pred.get("evidence_metrics") or {}).get("metrics") or {}).items():
+            if isinstance(mvals, dict) and mvals.get("ols_slope") not in (None, 0, 0.0):
+                drivers.append(f"{mname} slope={round(float(mvals['ols_slope']), 4)}/min")
+        if pred.get("time_to_breach_min") is not None:
+            drivers.append(f"ttb={pred['time_to_breach_min']}min")
+        driver_summary = ", ".join(drivers[:4]) or "baseline metric levels"
+
         if source.startswith("ollama:"):
             pred["risk_level"] = assessment.get("risk_level") or pred.get("risk_level")
             pred["risk_score"] = round(float(assessment.get("risk_score", pred.get("risk_score", 0.0))), 4)
@@ -1746,7 +1770,7 @@ def build_prediction_graph(*, llm: Any = None):
                         "rank": idx + 1,
                         "action": str(act).strip(),
                         "priority": "HIGH" if pred["risk_level"] == "HIGH" else "MEDIUM",
-                        "rationale": f"Generated by LangGraph ({source})",
+                        "rationale": f"Driven by {driver_summary} ({source})",
                     }
                     for idx, act in enumerate(actions_raw)
                     if str(act).strip()
@@ -1755,9 +1779,20 @@ def build_prediction_graph(*, llm: Any = None):
         else:
             pred["prediction_method"] = PREDICTION_METHOD_DETERMINISTIC
 
+        node_used = "llm_predict" if source.startswith("ollama:") else "deterministic_predict"
+        pred["decision_trace"] = {
+            "route": ["prepare_context", node_used, "finalize_prediction"],
+            "drivers": drivers[:5],
+            "why_chosen": (
+                f"Rated {pred.get('risk_level')} ({pred.get('risk_score')}) via {source} "
+                f"driven by {driver_summary}."
+            ),
+        }
         pred["agent_framework"] = "langgraph"
         pred["llm_source"] = source
         pred["analyzed_at"] = datetime.now(timezone.utc).isoformat()
+        if state.get("token_usage") and state["token_usage"].get("total_tokens", 0) > 0:
+            pred["token_usage"] = state["token_usage"]
         if state.get("error"):
             pred["fallback_reason"] = state["error"]
         return {"prediction": pred}

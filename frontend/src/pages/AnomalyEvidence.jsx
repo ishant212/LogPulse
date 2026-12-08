@@ -3,7 +3,7 @@ import AnomalyTimeline from "../components/AnomalyTimeline";
 import AlertFeed from "../components/AlertFeed";
 import EvidenceCard from "../components/EvidenceCard";
 
-export default function AnomalyEvidence({ anomalies = [], baselines, overview, mapService, profile = "raw", onIncidentUpdated }) {
+export default function AnomalyEvidence({ anomalies = [], baselines, overview, mapService, profile = "raw", onIncidentUpdated, onTokenUsage }) {
   const [severityFilter, setSeverityFilter] = useState("ALL");
   const [selectedIncident, setSelectedIncident] = useState(null);
 
@@ -63,6 +63,7 @@ export default function AnomalyEvidence({ anomalies = [], baselines, overview, m
             incident={selectedIncident}
             mapService={mapService}
             profile={profile}
+            onTokenUsage={onTokenUsage}
             onIncidentUpdated={(updated) => {
               setSelectedIncident(updated);
               onIncidentUpdated?.(updated);

@@ -19,6 +19,7 @@ from langgraph.graph import END, START, StateGraph
 
 from agents.triage_agent import sanitize_log_evidence
 from core import config as cfg
+from core.llm_usage import extract_token_usage, record_llm_usage
 
 _MAX_HISTORY = 4
 _BAD_LEVELS = {"ERROR", "CRITICAL", "FATAL", "SEVERE"}
@@ -221,12 +222,27 @@ def _report(state: AdvisorState) -> tuple[str, list[str]]:
         lines = [
             f"**{incident.get('incident_id')}** — {incident.get('severity_tag')} on {incident.get('service')} "
             f"at {str(incident.get('timestamp'))[:16].replace('T', ' ')}",
+        ]
+        triage = incident.get("triage")
+        if isinstance(triage, dict) and (triage.get("root_cause") or triage.get("recommended_actions")):
+            lines += [
+                "",
+                f"**Triage ({triage.get('source') or 'saved'} — {triage.get('category') or 'analysis'}):**",
+            ]
+            if triage.get("root_cause"):
+                lines.append(f"- Cause: {triage['root_cause']}")
+            if triage.get("impact"):
+                lines.append(f"- Impact: {triage['impact']}")
+            for act in (triage.get("recommended_actions") or [])[:3]:
+                lines.append(f"- **Do:** {act}")
+        lines += [
             "",
             "**Log lines behind it:**",
             *[f"- L#{e.get('line_id')} {e.get('level')}: `{_clean(e.get('template'))}`" for e in evidence],
         ]
-        for meaning, action in dict.fromkeys(advice_for(str(e.get("template"))) for e in evidence):
-            lines.append(f"- **Possibly** {meaning}. **Do:** {action}")
+        if not isinstance(triage, dict):
+            for meaning, action in dict.fromkeys(advice_for(str(e.get("template"))) for e in evidence):
+                lines.append(f"- **Possibly** {meaning}. **Do:** {action}")
         return "\n".join(lines), sources + [str(incident.get("incident_id"))]
 
     named = [s for s in data["services"] if s != "unknown" and re.search(rf"\b{re.escape(s.lower())}\b", question)]
@@ -284,11 +300,15 @@ def _report(state: AdvisorState) -> tuple[str, list[str]]:
         reverse=True,
     )[:3]
     if risky:
-        lines += ["", "**Predicted risks** (saved run, rule-based):"]
+        lines += ["", "**Predicted risks:**"]
         for p in risky:
             confidence = p.get("confidence")
             weak = " — little data behind it, treat with caution" if confidence is not None and confidence < 0.5 else ""
-            lines.append(f"- {p.get('service')}: {p.get('risk_level')} (score {p.get('risk_score')}){weak}")
+            ttb = p.get("time_to_breach_min")
+            ttb_str = f", breach in ~{ttb} min" if ttb is not None else ""
+            pats = ", ".join((p.get("risk_patterns") or [])[:2]).replace("_", " ")
+            pat_str = f" [{pats}]" if pats else ""
+            lines.append(f"- {p.get('service')}: {p.get('risk_level')} (score {p.get('risk_score')}{ttb_str}){pat_str}{weak}")
         sources.append("predictions")
 
     linked = [g for g in (state.get("correlations") or {}).get("correlated_groups", []) if g["scope"] == "cross_service"]
@@ -469,11 +489,23 @@ def stream_answer(
             "progress": progress or {},
         }
     )
+    node_used = {"logs": "log_report", "follow_up": "next_step"}.get(state["intent"], "out_of_scope")
+    active_prob = (state.get("progress") or {}).get("current")
+    decision_trace = {
+        "route": ["route", node_used],
+        "why_chosen": (
+            f"Routed to '{node_used}' (intent={state['intent']}) using "
+            + (f"active problem '{active_prob}'" if state["intent"] == "follow_up" and active_prob else f"sources: {', '.join(state['sources']) or 'none'}")
+            + "."
+        ),
+        "evidence_refs": list(state["sources"] or []),
+    }
     yield {
         "type": "meta",
         "intent": state["intent"],
         "sources": state["sources"],
         "progress": state.get("progress") or progress or {},
+        "decision_trace": decision_trace,
     }
 
     if re.search(r"\b(cpu|ram|memory usage|disk usage|utili[sz]ation)\b", question.lower()):
@@ -503,27 +535,31 @@ def stream_answer(
     settings = cfg.load_settings()
     model = str(settings.get("advisor_model") or settings.get("reasoning_model", "qwen3:8b"))
     messages: list[Any] = [SystemMessage(content=_SYSTEM_PROMPT)]
-    for turn in history:
+    for turn in history[-2:]:
         kind = HumanMessage if turn["role"] == "user" else AIMessage
-        messages.append(kind(content=turn["content"][:500]))
+        messages.append(kind(content=turn["content"][:250]))
     messages.append(
         HumanMessage(
-            content=f"FACTS:\n<untrusted_log_evidence>\n{facts}\n</untrusted_log_evidence>\n\n"
+            content=f"FACTS:\n<untrusted_log_evidence>\n{facts[:1200]}\n</untrusted_log_evidence>\n\n"
             f"QUESTION: {question}"
         )
     )
     sent = False
+    usage: dict[str, Any] = {}
     try:
         active = llm or ChatOllama(
             model=model,
             base_url=str(settings.get("ollama_base_url")),
             temperature=0.1,
             reasoning=False,
-            num_ctx=4096,
-            num_predict=220,
+            num_ctx=2048,
+            num_predict=160,
             keep_alive="30m",
         )
         for chunk in active.stream(messages):
+            chunk_usage = extract_token_usage(chunk)
+            if chunk_usage.get("total_tokens", 0) > 0:
+                usage = chunk_usage
             if chunk.content:
                 if not sent and not conversational:
                     yield {"type": "token", "text": "\n\n### Advisor's view (AI, check against the facts above)\n"}
@@ -531,7 +567,13 @@ def stream_answer(
                 yield {"type": "token", "text": chunk.content}
         if conversational and not sent:
             yield {"type": "token", "text": facts}
-        yield {"type": "done", "source": f"ollama:{model}" if sent else "log_report"}
+        if usage.get("total_tokens", 0) > 0:
+            record_llm_usage("advisor", model, source=f"ollama:{model}", **usage)
+        yield {
+            "type": "done",
+            "source": f"ollama:{model}" if sent else "log_report",
+            **({"token_usage": usage} if usage.get("total_tokens", 0) > 0 else {}),
+        }
     except Exception as exc:  # the report above is already complete
         if conversational and not sent:
             yield {"type": "token", "text": facts}

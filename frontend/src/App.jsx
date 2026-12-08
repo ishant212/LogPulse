@@ -7,6 +7,7 @@ import {
   TrendingUp,
   Upload,
   RefreshCw,
+  Cpu,
 } from "lucide-react";
 import { api } from "./api/client";
 import ExplorerBaselines from "./pages/ExplorerBaselines";
@@ -38,17 +39,24 @@ export default function App() {
   const [aliases, setAliases] = useState({});
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [llmUsage, setLlmUsage] = useState({ total_calls: 0, total_input_tokens: 0, total_output_tokens: 0, total_tokens: 0, by_agent: {}, recent: [] });
+  const [usageOpen, setUsageOpen] = useState(false);
+
+  const refreshLlmUsage = useCallback(() => {
+    api.llmUsage(10).then(setLlmUsage).catch(() => {});
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [hRes, ovRes, blRes, lgRes, anRes, alRes] = await Promise.all([
+      const [hRes, ovRes, blRes, lgRes, anRes, alRes, usageRes] = await Promise.all([
         api.health().catch(() => ({ status: "ok", mock: true })),
         api.overview(profile),
         api.baselines(profile).catch(() => null),
         api.logs({ profile, limit: 300 }),
         api.anomalies(profile),
         api.aliases().catch(() => ({})),
+        api.llmUsage(10).catch(() => null),
       ]);
       setHealth(hRes);
       setOverview(ovRes);
@@ -56,6 +64,7 @@ export default function App() {
       setLogs(lgRes?.rows || lgRes?.logs || (Array.isArray(lgRes) ? lgRes : []));
       setAnomalies(Array.isArray(anRes) ? anRes : anRes?.anomalies || []);
       setAliases(alRes?.services || alRes || {});
+      if (usageRes) setLlmUsage(usageRes);
       setRefreshKey((k) => k + 1);
     } catch (err) {
       console.error("Telemetry fetch error:", err);
@@ -121,7 +130,66 @@ export default function App() {
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 relative">
+          <button
+            onClick={() => {
+              refreshLlmUsage();
+              setUsageOpen((v) => !v);
+            }}
+            title="LLM Token Utilization"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-mono-tabular bg-[#121215] hover:bg-[#1C1C21] text-zinc-300 border border-[#27272A] rounded-md transition-colors"
+          >
+            <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{(llmUsage.total_tokens || 0).toLocaleString()} tok</span>
+          </button>
+
+          {usageOpen && (
+            <div className="absolute right-0 top-11 w-80 bg-[#121215] border border-[#27272A] rounded-lg shadow-xl p-3.5 z-50 text-xs space-y-3">
+              <div className="flex items-center justify-between border-b border-[#27272A] pb-2">
+                <span className="font-semibold text-zinc-100">LLM Token Utilization</span>
+                <span className="text-[11px] font-mono-tabular text-zinc-400">
+                  {llmUsage.total_calls || 0} calls
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center font-mono-tabular">
+                <div className="bg-[#09090B] border border-[#27272A] rounded p-1.5">
+                  <div className="text-[10px] text-zinc-500">INPUT</div>
+                  <div className="text-zinc-200">{(llmUsage.total_input_tokens || 0).toLocaleString()}</div>
+                </div>
+                <div className="bg-[#09090B] border border-[#27272A] rounded p-1.5">
+                  <div className="text-[10px] text-zinc-500">OUTPUT</div>
+                  <div className="text-zinc-200">{(llmUsage.total_output_tokens || 0).toLocaleString()}</div>
+                </div>
+                <div className="bg-[#09090B] border border-[#27272A] rounded p-1.5">
+                  <div className="text-[10px] text-zinc-500">TOTAL</div>
+                  <div className="text-emerald-400 font-semibold">{(llmUsage.total_tokens || 0).toLocaleString()}</div>
+                </div>
+              </div>
+              {Object.keys(llmUsage.by_agent || {}).length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-[10px] font-mono-tabular uppercase text-zinc-500">By Agent</div>
+                  {Object.entries(llmUsage.by_agent).map(([ag, st]) => (
+                    <div key={ag} className="flex justify-between text-[11px] font-mono-tabular text-zinc-300">
+                      <span>{ag} ({st.calls})</span>
+                      <span>{st.input_tokens} in / {st.output_tokens} out</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(llmUsage.recent || []).length > 0 && (
+                <div className="space-y-1 max-h-36 overflow-y-auto border-t border-[#27272A] pt-2">
+                  <div className="text-[10px] font-mono-tabular uppercase text-zinc-500">Recent Calls</div>
+                  {llmUsage.recent.slice(0, 5).map((r, idx) => (
+                    <div key={idx} className="flex justify-between text-[10px] font-mono-tabular text-zinc-400">
+                      <span className="truncate">{r.agent}{r.target_id ? ` · ${r.target_id}` : ""}</span>
+                      <span className="shrink-0 ml-2">{r.total_tokens} tok{r.duration_ms ? ` · ${Math.round(r.duration_ms)}ms` : ""}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             onClick={() => setUploadOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#121215] hover:bg-[#1C1C21] text-zinc-200 border border-[#27272A] rounded-md transition-colors"
@@ -199,6 +267,7 @@ export default function App() {
               overview={overview}
               mapService={mapService}
               profile={profile}
+              onTokenUsage={refreshLlmUsage}
               onIncidentUpdated={(updated) =>
                 setAnomalies((prev) =>
                   prev.map((item) =>
@@ -211,9 +280,9 @@ export default function App() {
 
           {activeTab === "graph" && <CausalForecast mapService={mapService} />}
 
-          {activeTab === "predictions" && <Predictions mapService={mapService} refreshKey={refreshKey} />}
+          {activeTab === "predictions" && <Predictions mapService={mapService} refreshKey={refreshKey} onTokenUsage={refreshLlmUsage} />}
 
-          {activeTab === "advisor" && <Advisor />}
+          {activeTab === "advisor" && <Advisor onTokenUsage={refreshLlmUsage} />}
         </Suspense>
       </main>
 

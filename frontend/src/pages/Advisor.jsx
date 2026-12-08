@@ -58,12 +58,13 @@ function Markdown({ text }) {
   );
 }
 
-export default function Advisor() {
+export default function Advisor({ onTokenUsage }) {
   const [chats, setChats] = useState(loadChats);
   const [activeId, setActiveId] = useState(() => chats[0].id);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [dataset, setDataset] = useState(null);
+  const [llmStatus, setLlmStatus] = useState(null);
   const abort = useRef(null);
   const bottom = useRef(null);
   const chat = chats.find((c) => c.id === activeId) || chats[0];
@@ -73,6 +74,7 @@ export default function Advisor() {
   }, [chats]);
   useEffect(() => {
     api.advisorDataset().then(setDataset).catch(() => setDataset(null));
+    api.advisorStatus().then(setLlmStatus).catch(() => setLlmStatus({ online: false, model: "qwen3:8b" }));
     return () => abort.current?.abort();
   }, []);
   useEffect(() => {
@@ -107,9 +109,23 @@ export default function Advisor() {
       await api.advisorChat(
         { message, history, ...(progress && { progress }) },
         (event) => {
-          if (event.type === "meta") patch((m) => ({ ...m, sources: event.sources, progress: event.progress }));
+          if (event.type === "meta")
+            patch((m) => ({
+              ...m,
+              sources: event.sources,
+              progress: event.progress,
+              decisionTrace: event.decision_trace,
+            }));
           if (event.type === "token") patch((m) => ({ ...m, content: m.content + event.text }));
-          if (event.type === "done") patch((m) => ({ ...m, source: event.source, error: event.error }));
+          if (event.type === "done") {
+            patch((m) => ({
+              ...m,
+              source: event.source,
+              tokenUsage: event.token_usage,
+              error: event.error,
+            }));
+            if (event.token_usage?.total_tokens > 0) onTokenUsage?.();
+          }
           if (event.type === "error") patch((m) => ({ ...m, error: event.error }));
         },
         abort.current.signal
@@ -180,11 +196,23 @@ export default function Advisor() {
               <div key={i} className="text-xs text-zinc-300 leading-relaxed space-y-1">
                 {m.content ? <Markdown text={m.content} /> : !m.error && <p className="text-zinc-500">{busy ? "Reading your logs…" : "No answer."}</p>}
                 {m.error && !m.source && <p className="text-rose-400">{m.error}</p>}
-                {(m.source || m.sources?.length > 0) && (
-                  <p className="text-[10px] font-mono-tabular text-zinc-600 pt-1">
-                    {m.source && `${m.source} · `}
-                    context: {(m.sources || []).join(", ")}
-                  </p>
+                {(m.source || m.sources?.length > 0 || m.tokenUsage?.total_tokens > 0 || m.decisionTrace) && (
+                  <div className="text-[10px] font-mono-tabular text-zinc-600 pt-1 space-y-0.5">
+                    <p>
+                      {m.source && `${m.source} · `}
+                      {m.tokenUsage?.total_tokens > 0 && (
+                        <span className="text-emerald-400/80">
+                          {m.tokenUsage.input_tokens} in / {m.tokenUsage.output_tokens} out ({m.tokenUsage.total_tokens} tok) ·{" "}
+                        </span>
+                      )}
+                      context: {(m.sources || []).join(", ")}
+                    </p>
+                    {m.decisionTrace && (
+                      <p className="text-zinc-500">
+                        trace: {(m.decisionTrace.route || []).join(" → ")} — {m.decisionTrace.why_chosen}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             )
@@ -219,6 +247,17 @@ export default function Advisor() {
       </section>
 
       <aside className={`${CARD} lg:col-span-3 p-3 overflow-y-auto space-y-3`}>
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#27272A]">
+          <span className="text-[11px] font-medium text-zinc-300">Local AI</span>
+          {llmStatus ? (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#09090B] border border-[#27272A] text-[10px] font-mono-tabular text-zinc-300">
+              <span className={`w-1.5 h-1.5 rounded-full ${llmStatus.online ? "bg-emerald-400" : "bg-amber-400"}`} />
+              {llmStatus.online ? `${llmStatus.model} ready` : "offline · report-only"}
+            </span>
+          ) : (
+            <span className="text-[10px] font-mono-tabular text-zinc-500">checking…</span>
+          )}
+        </div>
         <div>
           <h3 className="text-xs font-semibold text-zinc-100">Your ingested log</h3>
           <p className="text-[10px] text-zinc-500">The advisor answers from this file only.</p>

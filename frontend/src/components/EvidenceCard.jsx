@@ -31,6 +31,7 @@ export default function EvidenceCard({
   mapService,
   profile = "raw",
   onIncidentUpdated,
+  onTokenUsage,
 }) {
   const [copied, setCopied] = useState(false);
   const [triaging, setTriaging] = useState(false);
@@ -55,6 +56,7 @@ export default function EvidenceCard({
     try {
       const updated = await api.triageIncident(incident.incident_id, profile);
       onIncidentUpdated?.(updated);
+      onTokenUsage?.();
     } catch (err) {
       setTriageError(err.message || "Triage request failed");
     } finally {
@@ -140,6 +142,11 @@ export default function EvidenceCard({
                   {triage.source}
                 </span>
               )}
+              {triage?.token_usage?.total_tokens > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#121215] text-emerald-300 font-mono-tabular text-[10px] border border-[#27272A]">
+                  {triage.token_usage.input_tokens} in / {triage.token_usage.output_tokens} out ({triage.token_usage.total_tokens} tok)
+                </span>
+              )}
             </div>
             <button
               onClick={runTriage}
@@ -177,6 +184,14 @@ export default function EvidenceCard({
                     ))}
                   </ul>
                 )}
+              {triage.decision_trace && (
+                <div className="mt-2 pt-2 border-t border-[#27272A] text-[10px] font-mono-tabular text-zinc-400 space-y-0.5">
+                  <div className="text-zinc-500">
+                    Traceback: {(triage.decision_trace.route || []).join(" → ")}
+                  </div>
+                  <div className="text-zinc-300">{triage.decision_trace.why_chosen}</div>
+                </div>
+              )}
             </div>
           ) : (
             <p className="text-[11px] text-zinc-500">

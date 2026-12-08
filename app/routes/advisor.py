@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import threading
+import urllib.request
 from typing import Any, Iterator, Literal
 
 from fastapi import APIRouter, Depends
@@ -14,6 +15,7 @@ from agents.correlation_agent import run_correlation
 from app import store
 from app.security import require_api_key
 from core import config as cfg
+from core.llm_usage import get_usage_summary
 
 router = APIRouter(prefix="/api", tags=["advisor"])
 _LLM_SLOTS = threading.Semaphore(2)
@@ -64,6 +66,25 @@ def _live_context() -> dict[str, Any]:
 @router.get("/advisor/dataset")
 def advisor_dataset() -> dict:
     return _dataset()
+
+
+@router.get("/advisor/status")
+def advisor_status() -> dict:
+    settings = cfg.load_settings()
+    model = str(settings.get("advisor_model") or settings.get("reasoning_model", "qwen3:8b"))
+    base_url = str(settings.get("ollama_base_url", "http://localhost:11434")).rstrip("/")
+    online = False
+    try:
+        with urllib.request.urlopen(f"{base_url}/api/tags", timeout=1.5) as resp:
+            online = resp.status == 200
+    except Exception:
+        online = False
+    return {"online": online, "model": model, "base_url": base_url}
+
+
+@router.get("/llm/usage")
+def llm_usage(limit: int = 25) -> dict:
+    return get_usage_summary(limit=limit)
 
 
 @router.post("/advisor/chat", dependencies=[Depends(require_api_key)])

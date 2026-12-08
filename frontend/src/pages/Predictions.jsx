@@ -30,7 +30,7 @@ function Stat({ label, value, note }) {
   );
 }
 
-function Detail({ item, mapService, onPredictionUpdated }) {
+function Detail({ item, mapService, onPredictionUpdated, onTokenUsage }) {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState("");
   const metrics = Object.entries(item.evidence_metrics?.metrics || {}).filter(([, m]) => m.current != null);
@@ -42,6 +42,7 @@ function Detail({ item, mapService, onPredictionUpdated }) {
     try {
       const updated = await api.analyzePrediction(item.prediction_id);
       onPredictionUpdated?.(updated);
+      onTokenUsage?.();
     } catch (err) {
       setAnalyzeError(err.message || "Prediction analysis failed");
     } finally {
@@ -65,6 +66,11 @@ function Detail({ item, mapService, onPredictionUpdated }) {
         {item.llm_source && (
           <span className="px-1.5 py-0.5 rounded bg-[#09090B] text-sky-300 font-mono-tabular text-[10px] border border-[#27272A]">
             {item.llm_source}
+          </span>
+        )}
+        {item.token_usage?.total_tokens > 0 && (
+          <span className="px-1.5 py-0.5 rounded bg-[#09090B] text-emerald-300 font-mono-tabular text-[10px] border border-[#27272A]">
+            {item.token_usage.input_tokens} in / {item.token_usage.output_tokens} out ({item.token_usage.total_tokens} tok)
           </span>
         )}
         <button
@@ -99,6 +105,14 @@ function Detail({ item, mapService, onPredictionUpdated }) {
         {(item.dependency_contributions || []).map((d, i) => (
           <p key={i} className="text-[11px] text-zinc-500 font-mono-tabular break-all">{JSON.stringify(d)}</p>
         ))}
+        {item.decision_trace && (
+          <div className="mt-2 bg-[#09090B] border border-[#27272A] rounded-md p-2 text-[10px] font-mono-tabular text-zinc-400 space-y-0.5">
+            <div className="text-zinc-500">
+              Action Traceback: {(item.decision_trace.route || []).join(" → ")}
+            </div>
+            <div className="text-zinc-300">{item.decision_trace.why_chosen}</div>
+          </div>
+        )}
       </div>
 
       <div>
@@ -146,7 +160,7 @@ function Detail({ item, mapService, onPredictionUpdated }) {
   );
 }
 
-export default function Predictions({ mapService, refreshKey = 0 }) {
+export default function Predictions({ mapService, refreshKey = 0, onTokenUsage }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [level, setLevel] = useState("");
@@ -215,6 +229,7 @@ export default function Predictions({ mapService, refreshKey = 0 }) {
             <Detail
               item={selected}
               mapService={mapService}
+              onTokenUsage={onTokenUsage}
               onPredictionUpdated={(updated) =>
                 setData((prev) =>
                   prev
