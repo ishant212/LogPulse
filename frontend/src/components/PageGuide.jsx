@@ -29,6 +29,7 @@ const GUIDES = {
     intro: "Shows which services had trouble at about the same time, which one probably started it, and where a measure is heading.",
     points: [
       ["Graph", "Each box is a service. An arrow points from the likely source to the affected service, with confidence and delay."],
+      ["Evidence graph", "Links each service to its unusual minutes and the log lines that show the problem."],
       ["Correlated groups", "Anomalies that happened close together. Click one to focus on it."],
       ["Forecast chart", "Solid blue is what happened, dashed blue is the simple projection, grey is what really happened next."],
       ["Usual limit", "A level the service rarely passes (95% of the time it stays below)."],

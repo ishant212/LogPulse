@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-08T09:33:22.211630+00:00",
+  "generated_at": "2026-12-08T10:57:23.799339+00:00",
   "status": "ok",
   "horizon_minutes": 15,
   "prediction_method": "deterministic_causal_ols_ewma_dependency",
@@ -134,45 +134,48 @@
       "dependency_contributions": [],
       "recommended_actions": [
         {
-          "action": "Investigate error templates, recent changes, and failing downstream requests",
-          "category": "error_investigation",
+          "rank": 1,
+          "action": "Investigate the root cause of the 100% error rate. Check for upstream dependency failures or misconfigurations.",
           "priority": "HIGH",
-          "target_service": "app",
-          "rationale": "error_rate=1.0 (OLS slope=None/min).",
-          "supporting_metrics": [
-            "error_rate"
-          ],
-          "rank": 1
+          "rationale": "Driven by baseline metric levels (ollama:qwen3:8b)"
         },
         {
-          "action": "Inspect connection timeouts and database/RPC connection pool utilization",
-          "category": "connection_pool",
+          "rank": 2,
+          "action": "Review the template rarity metric to identify if there's an issue with data processing or template generation.",
           "priority": "HIGH",
-          "target_service": "app",
-          "rationale": "Elevated error ratio frequently indicates exhausted pools or timed-out upstream calls.",
-          "supporting_metrics": [
-            "error_rate"
-          ],
-          "rank": 2
+          "rationale": "Driven by baseline metric levels (ollama:qwen3:8b)"
         },
         {
-          "action": "Evaluate controlled rolling restart of 'app' if authorized and healthchecks continue failing",
-          "category": "service_recovery",
-          "priority": "MEDIUM",
-          "target_service": "app",
-          "rationale": "Severe local error_rate=1.00 without upstream cascade; verify authorization before restart.",
-          "supporting_metrics": [
-            "error_rate"
-          ],
-          "rank": 3
+          "rank": 3,
+          "action": "Monitor the service for any further degradation or cascading failures across dependent systems.",
+          "priority": "HIGH",
+          "rationale": "Driven by baseline metric levels (ollama:qwen3:8b)"
         }
       ],
-      "confidence": 0.3708,
-      "impact": "HIGH SLA risk for BGL/app. Blast radius appears localized to this service based on available correlation topology.",
+      "confidence": 0.75,
+      "impact": "The service 'app' is experiencing a high error rate (100%) and a significant template rarity (4.762), which may indicate a critical failure in service functionality or data processing.",
       "expected_recovery_time_min": 15.0,
       "recovery_time_basis": "configurable_operational_estimate (not observed historical MTTR)",
-      "prediction_method": "deterministic_causal_ols_ewma_dependency",
-      "model_or_rule_version": "causal_ols_ewma_rules_v1"
+      "prediction_method": "deterministic_plus_llm_refinement",
+      "model_or_rule_version": "causal_ols_ewma_rules_v1",
+      "decision_trace": {
+        "route": [
+          "prepare_context",
+          "llm_predict",
+          "finalize_prediction"
+        ],
+        "drivers": [],
+        "why_chosen": "Rated HIGH (0.8578) via ollama:qwen3:8b driven by baseline metric levels."
+      },
+      "agent_framework": "langgraph",
+      "llm_source": "ollama:qwen3:8b",
+      "analyzed_at": "2026-12-08T11:13:38.064814+00:00",
+      "token_usage": {
+        "input_tokens": 138,
+        "output_tokens": 145,
+        "total_tokens": 283,
+        "duration_ms": 32781.9
+      }
     },
     {
       "prediction_id": "PRED-0002",

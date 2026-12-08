@@ -40,6 +40,7 @@ export const api = {
       `/api/anomalies/${encodeURIComponent(incidentId)}/triage?profile=${encodeURIComponent(profile)}`,
       { method: "POST" }
     ),
+  traces: (limit = 100) => request(`/api/traces?limit=${limit}`),
   graph: (params) => request(`/api/graph?${query(params)}`),
   forecast: (params) => request(`/api/forecast?${query(params)}`),
   predictions: () => request("/api/predictions"),

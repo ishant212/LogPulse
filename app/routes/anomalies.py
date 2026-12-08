@@ -10,6 +10,7 @@ from agents.novelty_consensus import evaluate_ensemble_consensus
 from agents.triage_agent import DEFAULT_OLLAMA_BASE_URL, DEFAULT_TRIAGE_MODEL, triage_anomaly
 from app import store
 from app.security import require_api_key
+from core import agent_trace
 from core import config as cfg
 
 router = APIRouter(prefix="/api", tags=["anomalies"])
@@ -97,6 +98,13 @@ def triage_incident(
                     base_url=base_url,
                     use_llm=use_llm,
                 )
+            result = triaged.get("triage") or {}
+            trace = result.get("decision_trace") or {}
+            agent_trace.record(
+                "triage", kind="explain", target=incident_id, model=result.get("source"),
+                route=trace.get("route"), detail=trace.get("why_chosen"), evidence=trace.get("evidence_refs"),
+                status="fallback" if result.get("fallback_reason") else "ok", error=result.get("fallback_reason"),
+            )
             return _apply_profile(triaged, profile)
     raise HTTPException(status_code=404, detail="incident not found")
 

@@ -14,6 +14,7 @@ from agents.advisor_agent import stream_answer, summarize_logs
 from agents.correlation_agent import run_correlation
 from app import store
 from app.security import require_api_key
+from core import agent_trace
 from core import config as cfg
 from core.llm_usage import get_usage_summary
 
@@ -98,6 +99,12 @@ def advisor_chat(request: ChatRequest) -> StreamingResponse:
                     request.message, history, use_llm=request.use_llm,
                     progress=request.progress.model_dump(), **_live_context()
                 ):
+                    if event.get("type") == "meta" and event.get("decision_trace"):
+                        trace = event["decision_trace"]
+                        agent_trace.record(
+                            "advisor", kind="chat", target=request.message[:120], status="ok",
+                            route=trace.get("route"), detail=trace.get("why_chosen"),
+                        )
                     yield json.dumps(event) + "\n"
         except Exception as exc:  # the response has started, so report errors in-band
             yield json.dumps({"type": "error", "error": str(exc)}) + "\n"

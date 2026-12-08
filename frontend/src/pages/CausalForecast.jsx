@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { api } from "../api/client";
 import CausalGraph from "../components/CausalGraph";
+import EvidenceGraph from "../components/EvidenceGraph";
 import { explainTrigger, metricName } from "../lib/plain";
 
 const CARD = "bg-[#121215] border border-[#27272A] rounded-lg p-4";
@@ -170,6 +171,14 @@ export default function CausalForecast({ mapService }) {
             {graph && !groups.length && <p className="text-[11px] text-zinc-500">No anomalies close enough in time.</p>}
           </div>
         </div>
+      </div>
+
+      <div className={CARD}>
+        <h3 className="text-xs font-semibold text-zinc-100 mb-1">Evidence graph {groupId && `(${groupId})`}</h3>
+        <p className="text-[11px] text-zinc-500 mb-3">
+          Service → unusual minute → the log lines behind it. Shows the 8 strongest. Hover a box for the full text.
+        </p>
+        {graph && <EvidenceGraph items={graph.evidence || []} mapService={mapService} />}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">

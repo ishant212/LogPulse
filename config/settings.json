@@ -7,7 +7,7 @@
   "top_evidence_logs": 3,
   "output_dir": "data/processed",
   "enable_triage_agent": true,
-  "triage_model": "qwen3:8b",
+  "triage_model": "llama3.2:3b",
   "reasoning_model": "qwen3:8b",
   "advisor_model": "llama3.2:3b",
   "embedding_model": "nomic-embed-text:latest",

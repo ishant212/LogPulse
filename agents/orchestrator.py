@@ -9,7 +9,10 @@ compiled graphs, so the diagram always matches the code.
 
 from __future__ import annotations
 
+import functools
 import logging
+import time
+import traceback
 from pathlib import Path
 from typing import Any, Callable, Optional, TypedDict
 
@@ -24,6 +27,7 @@ from agents.novelty_consensus import evaluate_ensemble_consensus
 from agents.parser import parse_logs, save_canonical_parquet
 from agents.prediction_agent import run_prediction
 from agents.triage_agent import build_triage_graph, run_triage_agent
+from core import agent_trace
 from core import config as cfg
 from core.schema import empty_canonical_dataframe
 from core.validators import (
@@ -153,10 +157,48 @@ def prediction(state: PipelineState) -> dict[str, Any]:
     return {"predictions": result}
 
 
+def _outputs(result: dict[str, Any]) -> str:
+    """One line saying what a step produced."""
+    parts = []
+    for key, label in (("clean_logs", "log lines"), ("window_features", "time windows"), ("anomalies", "anomalies")):
+        if key in result:
+            parts.append(f"{len(result[key])} {label}")
+    if "correlations" in result:
+        found = result["correlations"]
+        parts.append(f"{len(found.get('nodes', []))} services, {len(found.get('edges', []))} links")
+    if "predictions" in result:
+        parts.append(f"{len((result['predictions'] or {}).get('predictions', []))} predictions")
+    return ", ".join(parts)
+
+
+def _traced(node: Callable) -> Callable:
+    """Record each step's duration, output and any Python traceback."""
+
+    @functools.wraps(node)
+    def run(state: PipelineState) -> dict[str, Any]:
+        started = time.perf_counter()
+        fields = {"kind": "pipeline", "step": node.__name__,
+                  "input": ", ".join(Path(p).name for p in state.get("paths", []))}
+
+        def save(**extra: Any) -> None:
+            agent_trace.record(node.__name__.replace("_", " "), directory=state.get("out_dir"),
+                               duration_ms=round((time.perf_counter() - started) * 1000), **fields, **extra)
+
+        try:
+            result = node(state)
+        except Exception:
+            save(status="error", error=traceback.format_exc())
+            raise
+        save(status="ok", detail=_outputs(result))
+        return result
+
+    return run
+
+
 def build_pipeline_graph():
     graph = StateGraph(PipelineState)
     for node in (parser, feature_engine, anomaly_detector, novelty_consensus, triage, correlation, prediction):
-        graph.add_node(node.__name__, node)
+        graph.add_node(node.__name__, _traced(node))
     graph.add_edge(START, "parser")
     graph.add_edge("parser", "feature_engine")
     graph.add_edge("feature_engine", "anomaly_detector")

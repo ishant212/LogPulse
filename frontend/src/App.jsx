@@ -8,6 +8,7 @@ import {
   Upload,
   RefreshCw,
   Cpu,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { api } from "./api/client";
 import ExplorerBaselines from "./pages/ExplorerBaselines";
@@ -18,6 +19,7 @@ const AnomalyEvidence = lazy(() => import("./pages/AnomalyEvidence"));
 const CausalForecast = lazy(() => import("./pages/CausalForecast"));
 const Predictions = lazy(() => import("./pages/Predictions"));
 const Advisor = lazy(() => import("./pages/Advisor"));
+const Settings = lazy(() => import("./pages/Settings"));
 
 const TABS = [
   { id: "explore", label: "System Overview", code: "01", icon: Activity },
@@ -191,6 +193,17 @@ export default function App() {
           )}
 
           <button
+            onClick={() => setActiveTab("settings")}
+            title="Settings and agent traceback"
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#121215] hover:bg-[#1C1C21] border rounded-md transition-colors ${
+              activeTab === "settings" ? "border-sky-400 text-zinc-100" : "border-[#27272A] text-zinc-200"
+            }`}
+          >
+            <SettingsIcon className="w-3.5 h-3.5 text-sky-400" />
+            <span>Settings</span>
+          </button>
+
+          <button
             onClick={() => setUploadOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#121215] hover:bg-[#1C1C21] text-zinc-200 border border-[#27272A] rounded-md transition-colors"
           >
@@ -243,7 +256,7 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5">
-        <PageGuide tab={activeTab} summary={summaries[activeTab]} />
+        {activeTab !== "settings" && <PageGuide tab={activeTab} summary={summaries[activeTab]} />}
         <Suspense
           fallback={
             <div className="py-12 text-center text-xs font-mono-tabular text-zinc-500">
@@ -283,6 +296,8 @@ export default function App() {
           {activeTab === "predictions" && <Predictions mapService={mapService} refreshKey={refreshKey} onTokenUsage={refreshLlmUsage} />}
 
           {activeTab === "advisor" && <Advisor onTokenUsage={refreshLlmUsage} />}
+
+          {activeTab === "settings" && <Settings />}
         </Suspense>
       </main>
 

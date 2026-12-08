@@ -55,6 +55,7 @@ def graph(dataset_id: Optional[str] = None, group_id: Optional[str] = None) -> d
     anomalies, features = _analysis(dataset_id)
     result = run_correlation(anomalies, features, output_path=None)
     groups = result["correlated_groups"]
+    shown = anomalies
     if group_id:
         group = next((g for g in groups if g["group_id"] == group_id), None)
         if group is None:
@@ -62,7 +63,22 @@ def graph(dataset_id: Optional[str] = None, group_id: Optional[str] = None) -> d
         wanted = set(group["incident_ids"])
         subset = [a for a in anomalies if str(a.get("incident_id") or a.get("anomaly_id")) in wanted]
         result = run_correlation(subset, features, output_path=None)
+        shown = subset
+    strongest = sorted(
+        (a for a in shown if a.get("evidence_logs")), key=lambda a: a.get("anomaly_score") or 0, reverse=True
+    )[:8]
+    evidence = [
+        {
+            **{k: a.get(k) for k in ("incident_id", "service", "severity_tag", "anomaly_score", "trigger_reason", "timestamp")},
+            "logs": [
+                {k: log.get(k) for k in ("line_id", "level", "raw_msg", "template")}
+                for log in a["evidence_logs"][:3]
+            ],
+        }
+        for a in strongest
+    ]
     return {
+        "evidence": evidence,
         "datasets": store.list_processed_datasets(),
         "summary": result["summary"],
         "nodes": result["nodes"],

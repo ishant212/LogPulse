@@ -31,3 +31,6 @@ outputs/*
 reports/*
 !reports/.gitkeep
 !reports/README.md
+
+# local agent traceback log
+data/processed/agent_trace.jsonl
