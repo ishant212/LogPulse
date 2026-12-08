@@ -12,6 +12,7 @@ import {
   Brush,
 } from "recharts";
 import { Search, FilterX, X } from "lucide-react";
+import { metricName } from "../lib/plain";
 
 const TICK = { fontSize: 10, fontFamily: "JetBrains Mono" };
 const TIP = {
@@ -119,12 +120,12 @@ export default function ExplorerBaselines({
       else if (["WARN", "WARNING"].includes(lv)) map[svc].warns += 1;
     });
     let list = Object.values(map).sort((a, b) => b.total - a.total);
-    if (!list.length && overview?.services?.length) {
+    if (overview?.services?.length) {
       list = overview.services.map((s) => ({
         raw: s.raw || s.service,
         total: s.count || 0,
-        errors: 0,
-        warns: 0,
+        errors: s.errors || 0,
+        warns: s.warnings || 0,
       }));
     }
     const maxTotal = list[0]?.total || 1;
@@ -189,8 +190,8 @@ export default function ExplorerBaselines({
   }, [logs, selectedService, selectedLevel, selectedTemplateId, searchQuery]);
 
   const totalLogs = overview?.total_logs ?? logs.length;
-  const compressionRatio = topTemplates.length
-    ? `${Math.max(1, Math.round(totalLogs / topTemplates.length))}:1`
+  const topShare = totalLogs
+    ? `${Math.round((topTemplates.reduce((a, t) => a + t.count, 0) / totalLogs) * 100)}%`
     : "N/A";
 
   const avgErrRate = useMemo(() => {
@@ -213,31 +214,31 @@ export default function ExplorerBaselines({
       {/* Instrumentation ribbon */}
       <div className="bg-[#111827] border border-[#1F2937] rounded-lg grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[#1F2937]">
         <Cell
-          label="Ingested Events"
+          label="Log lines read"
           value={Number(totalLogs).toLocaleString()}
-          sub={`${overview?.services?.length || serviceHealth.length} active nodes`}
+          sub={`from ${overview?.services?.length || serviceHealth.length} components`}
           subClass="text-[#007BC0]"
         />
         <Cell
-          label="Drain3 Compression"
-          value={compressionRatio}
-          sub={`${topTemplates.length} unique clusters`}
+          label="Repeated messages"
+          value={topShare}
+          sub={`of lines are the ${topTemplates.length} commonest kinds`}
         />
         <Cell
-          label="Baseline Latency"
+          label="Typical response time"
           value={baselineLat}
           valueClass="text-[#00A878]"
-          sub={hasLatency ? "HTTP trace extracted" : "No latency column"}
+          sub={hasLatency ? "from web request logs" : "these logs do not record it"}
         />
         <Cell
-          label="Mean Error Density"
+          label="Average error share"
           value={avgErrRate}
           valueClass="text-[#FF4D5E]"
-          sub="60s window"
+          sub="per minute that had logs"
         />
         <div className="p-3.5 col-span-2 lg:col-span-1">
           <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-zinc-500">
-            Active Schema Signals
+            What is being measured
           </div>
           <div className="flex flex-wrap gap-1 mt-1.5">
             {availableMetrics.map((m) => (
@@ -245,7 +246,7 @@ export default function ExplorerBaselines({
                 key={m}
                 className="px-1.5 py-0.5 text-[10px] font-mono-tabular rounded-sm bg-[#090D16] text-zinc-300 border border-[#1F2937]"
               >
-                {m}
+                {metricName(m)}
               </span>
             ))}
           </div>
@@ -260,16 +261,16 @@ export default function ExplorerBaselines({
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-4 bg-[#007BC0] rounded-sm" />
                 <h3 className="text-xs font-semibold tracking-wide text-zinc-100">
-                  Synchronized Telemetry: Volume, Latency and Error Rate
+                  Activity over time, minute by minute
                 </h3>
               </div>
               <p className="text-[11px] text-zinc-400 mt-0.5 pl-3.5">
-                Drag the bottom handles to zoom into pre-failure drift windows
+                Drag the handles under the chart to zoom into a period
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-mono-tabular">
               <span className="flex items-center gap-1.5 text-[#4DB3E6]">
-                <span className="w-2.5 h-2.5 bg-[#007BC0] rounded-sm" /> Volume
+                <span className="w-2.5 h-2.5 bg-[#007BC0] rounded-sm" /> Log lines
               </span>
               {hasLatency && (
                 <span className="flex items-center gap-1.5 text-[#00A878]">
@@ -277,7 +278,7 @@ export default function ExplorerBaselines({
                 </span>
               )}
               <span className="flex items-center gap-1.5 text-[#FF4D5E]">
-                <span className="w-2.5 h-0.5 bg-[#E20015]" /> Error %
+                <span className="w-2.5 h-0.5 bg-[#E20015]" /> Share that are errors
               </span>
             </div>
           </div>
@@ -353,7 +354,7 @@ export default function ExplorerBaselines({
 
         <div className="xl:col-span-4 bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold text-zinc-100">Component Health Matrix</h3>
+            <h3 className="text-xs font-semibold text-zinc-100">Component health</h3>
             {selectedService !== "ALL" && (
               <button
                 onClick={() => setSelectedService("ALL")}
@@ -393,13 +394,13 @@ export default function ExplorerBaselines({
                         degraded ? "bg-[#E20015]/15 text-[#FF4D5E]" : "bg-[#00A878]/10 text-[#00A878]"
                       }`}
                     >
-                      {svc.errPct}% ERR
+                      {svc.errPct}% errors
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[11px] font-mono-tabular text-zinc-400">
                     <span>{svc.total.toLocaleString()} events</span>
                     <span>
-                      {svc.errors} err / {svc.warns} warn
+                      {svc.errors} errors / {svc.warns} warnings
                     </span>
                   </div>
                   <div className="w-full h-1 bg-[#1F2937] rounded-full overflow-hidden">
@@ -413,7 +414,7 @@ export default function ExplorerBaselines({
             })}
           </div>
           <div className="text-[10px] font-mono-tabular text-zinc-600 mt-3 text-center">
-            CLICK A NODE TO ISOLATE THE STREAM
+            Click a component to see only its logs
           </div>
         </div>
       </div>
@@ -423,8 +424,8 @@ export default function ExplorerBaselines({
         <div className="lg:col-span-5 bg-[#111827] border border-[#1F2937] rounded-lg flex flex-col">
           <div className="px-4 py-3 border-b border-[#1F2937] flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-semibold text-zinc-100">Drain3 Event Signature Clusters</h3>
-              <p className="text-[11px] text-zinc-400">Select a signature to isolate matching traces</p>
+              <h3 className="text-xs font-semibold text-zinc-100">Most common message types</h3>
+              <p className="text-[11px] text-zinc-400">Similar lines grouped together. Click one to filter.</p>
             </div>
             {selectedTemplateId && (
               <button
@@ -461,7 +462,7 @@ export default function ExplorerBaselines({
                       </span>
                     </div>
                     <span className="text-[11px] font-mono-tabular text-zinc-400">
-                      {Number(t.count).toLocaleString()} hits
+                      {Number(t.count).toLocaleString()} times
                     </span>
                   </div>
                   <div className="text-[11px] font-mono-tabular text-zinc-300 break-all leading-relaxed">
@@ -479,7 +480,7 @@ export default function ExplorerBaselines({
         <div className="lg:col-span-7 bg-[#111827] border border-[#1F2937] rounded-lg flex flex-col relative overflow-hidden">
           <div className="px-4 py-3 border-b border-[#1F2937] flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-zinc-100">
-              Normalized Event Stream ({filteredLogs.length})
+              Log lines ({filteredLogs.length} shown, from the first {logs.length} loaded)
             </h3>
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -488,7 +489,7 @@ export default function ExplorerBaselines({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Query payload..."
+                  placeholder="Search the lines..."
                   className="bg-[#090D16] border border-[#1F2937] focus:border-[#007BC0] outline-none rounded-md pl-8 pr-2.5 py-1 text-xs font-mono-tabular text-zinc-200 w-44"
                 />
               </div>
@@ -529,7 +530,7 @@ export default function ExplorerBaselines({
             <div className="absolute inset-x-0 bottom-0 bg-[#090D16] border-t border-[#007BC0]/50 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono-tabular font-semibold text-[#4DB3E6]">
-                  TRACE INSPECTOR // LINE #{inspectedLog.line_id} ({inspectedLog.template_id})
+                  Details of line #{inspectedLog.line_id} ({inspectedLog.template_id})
                 </span>
                 <button
                   onClick={() => setInspectedLog(null)}
@@ -558,7 +559,7 @@ export default function ExplorerBaselines({
                 ))}
               </div>
               <div>
-                <div className="text-[10px] font-mono-tabular text-zinc-500 mb-1">MASKED_TEMPLATE</div>
+                <div className="text-[10px] font-mono-tabular text-zinc-500 mb-1">Message type</div>
                 <div className="text-[11px] font-mono-tabular text-zinc-300 break-all">
                   {highlightTemplate(inspectedLog.template)}
                 </div>

@@ -1826,5 +1826,19 @@
       "valid_windows": 1382
     }
   },
-  "generated_at": "2026-12-08T05:55:27.811453+00:00"
+  "generated_at": "2026-12-08T07:04:17.982671+00:00",
+  "ground_truth_eval": {
+    "BGL": {
+      "labeled_windows": 1382,
+      "positive_windows": 125,
+      "tp": 108,
+      "fp": 671,
+      "tn": 586,
+      "fn": 17,
+      "precision": 0.1386,
+      "recall": 0.864,
+      "f1": 0.2389,
+      "false_positive_rate": 0.5338
+    }
+  }
 }

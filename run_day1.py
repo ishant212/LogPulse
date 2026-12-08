@@ -10,24 +10,10 @@ from typing import Any, Callable, Optional, Sequence
 
 import pandas as pd
 
-import agents.anomaly_agent as anomaly_module
-from agents.correlation_agent import run_correlation
-from agents.feature_engine import (
-    build_model_ready_dataset,
-    run_feature_engineering,
-    validate_window_size,
-)
-from agents.novelty_consensus import evaluate_ensemble_consensus
-from agents.parser import parse_logs, save_canonical_parquet
-from agents.triage_agent import run_triage_agent
+from agents.feature_engine import validate_window_size
+from agents.orchestrator import build_pipeline_graph
 from core import config as cfg
-from core.schema import AnomalyRecord, PipelineResult, empty_canonical_dataframe
-from core.validators import (
-    validate_anomalies,
-    validate_baseline_summary,
-    validate_canonical_logs,
-    validate_window_features,
-)
+from core.schema import AnomalyRecord, PipelineResult
 
 logger = logging.getLogger(__name__)
 
@@ -132,99 +118,41 @@ def run_pipeline(
     if not paths:
         raise ValueError("input_files must contain at least one file path.")
 
-    validation_errors: list[str] = []
-
-    # 1. Parsing (chunked per file, isolated by dataset_id)
-    parsed_frames: list[pd.DataFrame] = []
-    source_files: list[str] = []
-    for path in paths:
-        df_part = parse_logs(
-            path,
-            dataset_id=dataset_id,
-            chunk_size=int(settings["chunk_size"]),
-            use_drain3=bool(settings["use_drain3"]),
-            infer_missing_year=bool(settings["infer_missing_year"]),
-        )
-        parsed_frames.append(df_part)
-        source_files.append(str(path))
-
-    clean_logs = (
-        pd.concat(parsed_frames, ignore_index=True)
-        if parsed_frames
-        else empty_canonical_dataframe()
-    )
-
-    log_check = validate_canonical_logs(clean_logs, strict_dtypes=True)
-    if not log_check.valid:
-        validation_errors.extend(log_check.errors)
-
-    clean_logs_path = resolved_out / "clean_logs.parquet"
-    save_canonical_parquet(clean_logs, clean_logs_path)
-
-    # 2. Feature extraction & compact model features
-    window_features_path = resolved_out / "window_features.parquet"
-    baseline_summary_path = resolved_out / "baseline_summary.json"
-    window_features, baseline_summary = run_feature_engineering(
-        clean_logs,
-        window_size=resolved_window,
-        parquet_path=window_features_path,
-        summary_path=baseline_summary_path,
-    )
-
-    wf_check = validate_window_features(window_features)
-    if not wf_check.valid:
-        validation_errors.extend(wf_check.errors)
-
-    sum_check = validate_baseline_summary(baseline_summary)
-    if not sum_check.valid:
-        validation_errors.extend(sum_check.errors)
-
-    build_model_ready_dataset(
-        window_features,
-        parquet_path=resolved_out / "model_ready_features.parquet",
-        summary_path=resolved_out / "model_feature_summary.json",
-    )
-
-    # 3. Anomaly detection (uses detector_fn override or Member 3's run_anomaly_detection)
-    active_detector = detector_fn or getattr(anomaly_module, "detect_anomalies", None)
-    anomaly_report: Optional[dict[str, Any]] = None
-    raw_anomalies: list[dict[str, Any]] = []
-    if callable(active_detector):
-        raw_anomalies = active_detector(window_features, clean_logs) or []
-    elif callable(getattr(anomaly_module, "run_anomaly_detection", None)):
-        anomaly_report = anomaly_module.run_anomaly_detection(
-            features_df=window_features,
-            logs_df=clean_logs,
-            output_path=None,
-            top_k_evidence=int(settings["top_evidence_logs"]),
-        )
-        raw_anomalies = list(anomaly_report.get("anomalies") or [])
-    else:
-        logger.info("No anomaly detector available in agents.anomaly_agent; writing empty anomalies.json.")
-
-    if raw_anomalies:
-        anom_check = validate_anomalies(raw_anomalies)
-        if not anom_check.valid:
-            validation_errors.extend(anom_check.errors)
-        # Precompute information-theoretic ensemble consensus once offline
-        raw_anomalies = evaluate_ensemble_consensus(raw_anomalies, clean_logs)
-
-    # 4. Agentic incident triage (LangGraph + local Ollama Qwen)
     should_triage = (
         enable_triage
         if enable_triage is not None
         else bool(settings.get("enable_triage_agent", True))
     )
-    triage_summary: dict[str, Any] = {}
-    if should_triage and raw_anomalies:
-        raw_anomalies, triage_summary = run_triage_agent(
-            raw_anomalies,
-            baseline_summary=baseline_summary,
-            model=triage_model,
-            max_incidents=max_triage_incidents,
-            use_llm=triage_use_llm,
-            llm=triage_llm,
-        )
+
+    # The LangGraph orchestrator runs the agents; this function persists the result.
+    state = build_pipeline_graph().invoke(
+        {
+            "paths": paths,
+            "dataset_id": dataset_id,
+            "window_size": resolved_window,
+            "out_dir": resolved_out,
+            "settings": settings,
+            "detector_fn": detector_fn,
+            "enable_triage": should_triage,
+            "triage_options": {
+                "model": triage_model,
+                "max_incidents": max_triage_incidents,
+                "use_llm": triage_use_llm,
+                "llm": triage_llm,
+            },
+        }
+    )
+    clean_logs = state["clean_logs"]
+    window_features = state["window_features"]
+    baseline_summary = state["baseline_summary"]
+    anomaly_report = state["anomaly_report"]
+    raw_anomalies = state["anomalies"]
+    triage_summary = state.get("triage_summary", {})
+    validation_errors = state["validation_errors"]
+    source_files = [str(path) for path in paths]
+    clean_logs_path = resolved_out / "clean_logs.parquet"
+    window_features_path = resolved_out / "window_features.parquet"
+    baseline_summary_path = resolved_out / "baseline_summary.json"
 
     anomalies_path = resolved_out / "anomalies.json"
     if anomaly_report is not None:
@@ -239,9 +167,6 @@ def run_pipeline(
         json.dumps(out_payload, indent=2, default=str),
         encoding="utf-8",
     )
-
-    # 5. Cross-service and temporal correlation
-    run_correlation(raw_anomalies, window_features, output_path=resolved_out / "correlations.json")
 
     # Attach evaluation-only metrics / triage summary when available
     gt_eval = evaluate_ground_truth(window_features, raw_anomalies, window_size=resolved_window)

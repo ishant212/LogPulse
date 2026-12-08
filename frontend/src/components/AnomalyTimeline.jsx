@@ -39,18 +39,18 @@ export default function AnomalyTimeline({ baselines, overview, anomalies = [], m
       <div className="flex items-center justify-between mb-3">
         <div>
           <h3 className="text-xs font-semibold text-zinc-100">
-            Anomaly Timeline (Isolation Forest Score vs. Error Rate)
+            When did problems happen?
           </h3>
           <p className="text-[11px] text-zinc-400">
-            Red bars mark multi-feature anomaly detections; benign traffic bursts are suppressed
+            A red bar is a flagged minute (taller means more unusual). The blue line is the share of lines that were errors.
           </p>
         </div>
         <div className="flex items-center gap-4 text-[11px] font-mono-tabular">
           <span className="flex items-center gap-1.5 text-[#FF4D5E]">
-            <span className="w-2.5 h-2.5 bg-[#E20015] inline-block rounded-sm" /> Anomaly Score (%)
+            <span className="w-2.5 h-2.5 bg-[#E20015] inline-block rounded-sm" /> How unusual (%)
           </span>
           <span className="flex items-center gap-1.5 text-[#4DB3E6]">
-            <span className="w-2.5 h-0.5 bg-[#007BC0] inline-block" /> Error Rate (%)
+            <span className="w-2.5 h-0.5 bg-[#007BC0] inline-block" /> Errors (%)
           </span>
         </div>
       </div>

@@ -23,24 +23,24 @@ With Docker (Ollama on the host): `docker compose up --build`.
 .venv/bin/python run_day1.py --input path/to/file.log
 ```
 
-parse → window features → anomaly detection → template novelty → triage → correlation.
+`agents/orchestrator.py` (LangGraph) runs: parse → window features → anomaly detection →
+template novelty → optional triage → correlation → prediction.
+See [docs/architecture.md](docs/architecture.md).
 Results go to `data/processed/`. The dashboard's upload button runs the same pipeline.
 
 ## Dashboard
 
-1. **Telemetry & Baselines** — volume, error rate, log templates, service health
-2. **Anomaly & Evidence** — incidents with raw log lines and on-demand triage
-3. **Causal Graph & Forecast** — correlated groups, evidence graph, trend forecast, timeline
+1. **System Overview** — volume, error rate, log templates, service health
+2. **Problems Found** — incidents with raw log lines and on-demand triage
+3. **Connections & Forecast** — correlated groups, evidence graph, trend forecast, timeline
 4. **Predictions & Risk** — saved risk scores, evidence metrics and recommended actions
-5. **Advisor** — questions about the logs or the project, with sources
+5. **Advisor** — questions about the ingested log file
 
 ## Advisor
 
-`agents/advisor_agent.py` routes each question with LangGraph. Log questions get matching
-incidents, evidence lines, correlations and forecasts. Project questions get requirement status
-(`config/requirements.json`, checked against the code) plus BM25 retrieval over docs and source.
-Progress and "what next" questions are answered directly from those checks, without the model.
-Conversations are stored in the browser. Without Ollama it returns a rule-based answer.
+`agents/advisor_agent.py` answers questions about the ingested log file only. LangGraph declines
+other topics; code reports the main problems with counts, nodes, line numbers and rule-based advice,
+and a local model adds a short comment. Without Ollama the report is still complete.
 
 ## Structure
 

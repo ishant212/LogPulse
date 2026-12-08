@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronRight } from "lucide-react";
+import { CONSENSUS, explainTrigger } from "../lib/plain";
 
 const SEVERITY_STYLES = {
   CRITICAL: "bg-rose-500/15 text-rose-400 border-rose-500/30",
@@ -21,7 +22,7 @@ export default function AlertFeed({
       <div className="px-4 py-3 border-b border-[#27272A] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-100">
-            Anomaly Windows ({anomalies.length})
+            Unusual minutes ({anomalies.length})
           </span>
           <span className="hidden sm:inline text-[10px] font-mono-tabular text-zinc-500">
             [J/K]
@@ -76,16 +77,16 @@ export default function AlertFeed({
 
                 {consensus && (
                   <div className="inline-block px-1.5 py-0.2 text-[10px] font-mono-tabular rounded-xs bg-sky-500/10 text-sky-300 border border-sky-500/25">
-                    {consensus}
+                    {CONSENSUS[consensus] || consensus}
                   </div>
                 )}
 
-                <p className="text-xs text-zinc-300 line-clamp-2">{item.trigger_reason}</p>
+                <p className="text-xs text-zinc-300 line-clamp-2" title={item.trigger_reason}>{explainTrigger(item.trigger_reason)}</p>
 
                 <div className="flex items-center gap-4 text-[11px] font-mono-tabular text-zinc-500">
                   <span>{String(item.timestamp || "").replace("T", " ").slice(0, 19)} UTC</span>
                   <span className="text-zinc-300">
-                    ENSEMBLE: {(Number(ensScore) * 100).toFixed(0)}%
+                    Combined score: {(Number(ensScore) * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>

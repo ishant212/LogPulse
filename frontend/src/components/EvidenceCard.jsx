@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { api } from "../api/client";
+import { CONSENSUS, explainTrigger, metricName } from "../lib/plain";
 
 function highlightTokens(text) {
   return String(text || "")
@@ -38,7 +39,7 @@ export default function EvidenceCard({
   if (!incident) {
     return (
       <div className="bg-[#121215] border border-[#27272A] rounded-lg p-8 text-center text-xs text-zinc-500">
-        Select an anomaly window to inspect dual-model consensus, Z-scores, and raw log evidence.
+        Select an unusual minute on the left to see why it was flagged.
       </div>
     );
   }
@@ -74,7 +75,7 @@ export default function EvidenceCard({
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-rose-400" />
           <span className="text-xs font-semibold text-zinc-100">
-            Evidence & Consensus Inspector — {incident.incident_id}
+            Why was {incident.incident_id} flagged?
           </span>
         </div>
         <span className="text-xs font-mono-tabular text-cyan-400">
@@ -89,28 +90,28 @@ export default function EvidenceCard({
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-200">
                 <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-                Dual-Detector Consensus Engine
+                Two independent checks
               </span>
               <span className="px-2 py-0.5 text-[10px] font-mono-tabular rounded-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                {ensemble.consensus_status}
+                {CONSENSUS[ensemble.consensus_status] || ensemble.consensus_status}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-xs font-mono-tabular">
               <div className="bg-[#121215] border border-[#27272A] rounded p-2">
-                <span className="text-[10px] text-zinc-500 block">M3 IFOREST</span>
+                <span className="text-[10px] text-zinc-500 block">Unusual numbers</span>
                 <span className="font-semibold text-zinc-100">
                   {(ensemble.member3_iforest_score * 100).toFixed(0)}%
                 </span>
               </div>
               <div className="bg-[#121215] border border-[#27272A] rounded p-2">
-                <span className="text-[10px] text-zinc-500 block">TEMPLATE NOVELTY</span>
+                <span className="text-[10px] text-zinc-500 block">Unusual messages</span>
                 <span className="font-semibold text-cyan-400">
                   {(ensemble.template_novelty_score * 100).toFixed(0)}% ({ensemble.surprise_bits}b)
                 </span>
               </div>
               <div className="bg-[#121215] border border-[#27272A] rounded p-2">
-                <span className="text-[10px] text-zinc-500 block">CALIBRATED SCORE</span>
+                <span className="text-[10px] text-zinc-500 block">Combined score</span>
                 <span className="font-semibold text-rose-400">
                   {(ensemble.calibrated_ensemble_score * 100).toFixed(0)}%
                 </span>
@@ -122,9 +123,10 @@ export default function EvidenceCard({
         {/* Trigger Attribution */}
         <div className="bg-[#09090B] border border-[#27272A] rounded-md p-3">
           <div className="text-[10px] font-mono-tabular uppercase text-zinc-500 mb-1">
-            Detection Trigger Attribution
+            In plain words
           </div>
-          <p className="text-xs font-mono-tabular text-zinc-200">{incident.trigger_reason}</p>
+          <p className="text-xs text-zinc-100 leading-relaxed">{explainTrigger(incident.trigger_reason)}.</p>
+          <p className="text-[10px] font-mono-tabular text-zinc-500 mt-1.5">Detector output: {incident.trigger_reason}</p>
         </div>
 
         {/* LangGraph + Qwen3:8b Triage */}
@@ -132,7 +134,7 @@ export default function EvidenceCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
               <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-              <span>LangGraph + Qwen3:8b Triage</span>
+              <span>AI explanation (suggestion, may be wrong)</span>
               {triage?.source && (
                 <span className="px-1.5 py-0.5 rounded bg-[#121215] text-sky-300 font-mono-tabular text-[10px] border border-[#27272A]">
                   {triage.source}
@@ -149,7 +151,7 @@ export default function EvidenceCard({
               ) : (
                 <Sparkles className="w-3 h-3" />
               )}
-              {triaging ? "Analyzing..." : triage ? "Re-run Triage" : "Run Qwen Triage"}
+              {triaging ? "Analyzing..." : triage ? "Explain again" : "Explain with AI"}
             </button>
           </div>
           {triageError && (
@@ -178,7 +180,7 @@ export default function EvidenceCard({
             </div>
           ) : (
             <p className="text-[11px] text-zinc-500">
-              Click &quot;Run Qwen Triage&quot; to generate root-cause analysis and remediation steps via local Ollama (qwen3:8b).
+              Click &quot;Explain with AI&quot; for a likely cause and next steps from a model running on this computer. It can take a few minutes.
             </p>
           )}
         </div>
@@ -188,7 +190,7 @@ export default function EvidenceCard({
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
               <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Feature Deviation (Rolling Z-Score)</span>
+              <span>How far from normal? (above 3σ is unusual)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {Object.entries(zScores).map(([metric, val]) => {
@@ -201,7 +203,7 @@ export default function EvidenceCard({
                     className="bg-[#09090B] border border-[#27272A] rounded-md p-2.5 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs font-mono-tabular">
-                      <span className="text-zinc-400">{metric}</span>
+                      <span className="text-zinc-400" title={metric}>{metricName(metric)}</span>
                       <span className={isHigh ? "text-rose-400 font-semibold" : "text-zinc-200"}>
                         {num >= 0 ? `+${num.toFixed(2)}σ` : `${num.toFixed(2)}σ`}
                       </span>
@@ -224,7 +226,7 @@ export default function EvidenceCard({
           <div className="flex items-center justify-between text-[11px] font-medium text-zinc-400">
             <div className="flex items-center gap-1.5">
               <Terminal className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Ground-Truth Raw Log Trace ({evidenceLogs.length} lines)</span>
+              <span>Proof: the actual log lines ({evidenceLogs.length})</span>
             </div>
             <button
               onClick={copyTrace}
@@ -235,7 +237,7 @@ export default function EvidenceCard({
               ) : (
                 <Copy className="w-3 h-3" />
               )}
-              {copied ? "Copied" : "Copy Trace"}
+              {copied ? "Copied" : "Copy lines"}
             </button>
           </div>
 

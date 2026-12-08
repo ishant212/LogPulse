@@ -1,18 +1,16 @@
-"""Advisor chat and project progress endpoints."""
+"""Advisor chat over the ingested log file."""
 from __future__ import annotations
 
 import json
 import threading
 from typing import Any, Iterator, Literal
 
-import pandas as pd
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from agents.advisor_agent import next_actions, project_status, stream_answer
+from agents.advisor_agent import stream_answer, summarize_logs
 from agents.correlation_agent import run_correlation
-from agents.forecast import rank_risks
 from app import store
 from app.security import require_api_key
 from core import config as cfg
@@ -26,57 +24,46 @@ class Turn(BaseModel):
     content: str = Field(max_length=8000)
 
 
+class Progress(BaseModel):
+    """Which problem the conversation is on; kept by the browser."""
+
+    current: str | None = Field(default=None, max_length=300)
+    done: list[str] = Field(default_factory=list, max_length=50)
+    skipped: list[str] = Field(default_factory=list, max_length=50)
+    stuck: int = Field(default=0, ge=0, le=100)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=20)
     use_llm: bool = True
+    progress: Progress = Field(default_factory=Progress)
+
+
+def _dataset() -> dict[str, Any]:
+    # Sample (mock) data is not an ingested file, so it is never reported.
+    if store.is_mock():
+        return summarize_logs(store.load_logs().iloc[0:0])
+    return summarize_logs(store.load_logs())
 
 
 def _live_context() -> dict[str, Any]:
-    """Read-only snapshot of the loaded data for the advisor."""
-    anomalies = store.load_anomalies()
-    features = (
-        pd.read_parquet(cfg.WINDOW_FEATURES_PATH) if cfg.WINDOW_FEATURES_PATH.exists() else pd.DataFrame()
-    )
-    risks: list[dict[str, Any]] = []
-    times = [pd.to_datetime(a.get("timestamp"), utc=True, errors="coerce") for a in anomalies]
-    times = [t for t in times if pd.notna(t)]
-    if times and not features.empty:
-        features["window_start"] = pd.to_datetime(features["window_start"], utc=True)
-        risks = rank_risks(features, max(times))
-
-    overview = store.query_overview_stats(top_templates=5)
-    log_stats: dict[str, Any] = {
-        "sample_data": store.is_mock(),
-        "total_lines": overview.get("total_logs"),
-        "time_range": overview.get("time_range"),
-        "levels": overview.get("levels"),
-        "services": dict(overview.get("services", [])[:8]),
-    }
-    if cfg.BASELINE_PATH.exists():
-        evaluation = json.loads(cfg.BASELINE_PATH.read_text(encoding="utf-8")).get("ground_truth_eval")
-        if evaluation:
-            log_stats["ground_truth_eval"] = evaluation
-    # Written by the prediction agent (Part 2); read only.
-    predictions_path = cfg.PROCESSED_DIR / "predictions.json"
-    predictions = (
-        json.loads(predictions_path.read_text(encoding="utf-8")).get("predictions", [])
-        if predictions_path.exists()
-        else []
-    )
+    """Read-only snapshot of the ingested data."""
+    dataset = _dataset()
+    anomalies = store.load_anomalies() if dataset["total_lines"] else []
+    path = cfg.PROCESSED_DIR / "predictions.json"
+    predictions = json.loads(path.read_text(encoding="utf-8")).get("predictions", []) if path.exists() else []
     return {
-        "predictions": predictions,
+        "dataset": dataset,
         "anomalies": anomalies,
         "correlations": run_correlation(anomalies, output_path=None),
-        "risks": risks,
-        "log_stats": log_stats,
+        "predictions": predictions,
     }
 
 
-@router.get("/advisor/status")
-def advisor_status() -> dict:
-    items = project_status()
-    return {"items": items, "next_actions": next_actions(items)}
+@router.get("/advisor/dataset")
+def advisor_dataset() -> dict:
+    return _dataset()
 
 
 @router.post("/advisor/chat", dependencies=[Depends(require_api_key)])
@@ -87,7 +74,8 @@ def advisor_chat(request: ChatRequest) -> StreamingResponse:
         try:
             with _LLM_SLOTS:
                 for event in stream_answer(
-                    request.message, history, use_llm=request.use_llm, **_live_context()
+                    request.message, history, use_llm=request.use_llm,
+                    progress=request.progress.model_dump(), **_live_context()
                 ):
                     yield json.dumps(event) + "\n"
         except Exception as exc:  # the response has started, so report errors in-band

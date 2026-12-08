@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
+import { metricName, patternText } from "../lib/plain";
 
 const CARD = "bg-[#121215] border border-[#27272A] rounded-lg p-4";
 const SELECT = "bg-[#09090B] border border-[#27272A] rounded-md px-2 py-1 text-xs text-zinc-200";
@@ -31,8 +32,16 @@ function Stat({ label, value, note }) {
 
 function Detail({ item, mapService }) {
   const metrics = Object.entries(item.evidence_metrics?.metrics || {}).filter(([, m]) => m.current != null);
+  const first = item.recommended_actions?.[0]?.action;
   return (
     <div className="space-y-4">
+      <p className="text-xs text-sky-200 bg-sky-500/10 border border-sky-500/25 rounded-md p-3 leading-relaxed">
+        In short: {mapService(item.service)} is rated {item.risk_level} risk
+        {item.risk_patterns?.length ? ` because: ${patternText(item.risk_patterns).toLowerCase()}` : "; no warning pattern was found"}.
+        {item.risk_level !== "LOW" && first ? ` First thing to do: ${first.charAt(0).toLowerCase()}${first.slice(1)}.` : ""}
+        {item.confidence != null && item.confidence < 0.5 ? " There is little data behind this, so treat it with caution." : ""}
+      </p>
+
       <div className="flex flex-wrap items-center gap-2">
         <Badge level={item.risk_level} />
         <h3 className="text-sm font-semibold text-zinc-100">
@@ -42,9 +51,9 @@ function Detail({ item, mapService }) {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <Stat label="Risk score" value={number(item.risk_score)} note="heuristic, not a probability" />
-        <Stat label="Time to breach" value={breach(item.time_to_breach_min)} />
-        <Stat label="Confidence" value={item.confidence == null ? "—" : `${Math.round(item.confidence * 100)}%`} />
+        <Stat label="Risk score (0 to 1)" value={number(item.risk_score)} note="a rating, not a probability" />
+        <Stat label="Time to breach" value={breach(item.time_to_breach_min)} note="until a warning limit is passed" />
+        <Stat label="Confidence" value={item.confidence == null ? "—" : `${Math.round(item.confidence * 100)}%`} note="how much data backs it" />
         <Stat
           label="Recovery time"
           value={item.expected_recovery_time_min == null ? "—" : `${number(item.expected_recovery_time_min)} min`}
@@ -53,9 +62,9 @@ function Detail({ item, mapService }) {
       </div>
 
       <div>
-        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">Why</h4>
+        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">Why this rating</h4>
         <p className="text-xs text-zinc-300">
-          Patterns: {(item.risk_patterns || []).map(words).join(", ") || "no named risk pattern"}
+          Warning signs: {patternText(item.risk_patterns) || "none found"}
         </p>
         <p className="text-xs text-zinc-400 mt-1">{item.impact}</p>
         {(item.dependency_contributions || []).map((d, i) => (
@@ -64,7 +73,7 @@ function Detail({ item, mapService }) {
       </div>
 
       <div>
-        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">What next</h4>
+        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">What to do next</h4>
         <ol className="space-y-2">
           {(item.recommended_actions || []).map((a) => (
             <li key={a.rank} className="bg-[#09090B] border border-[#27272A] rounded-md p-2.5 text-xs">
@@ -80,11 +89,11 @@ function Detail({ item, mapService }) {
       </div>
 
       <div className="overflow-x-auto">
-        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">Evidence metrics</h4>
+        <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">The numbers behind it</h4>
         <table className="w-full text-[11px] font-mono-tabular text-zinc-300">
           <thead className="text-zinc-500 text-left">
             <tr>
-              {["metric", "current", "slope per min", "R²", "trend", "limit", "time to breach"].map((h) => (
+              {["Measure", "Now", "Change per minute", "Trend reliability (R²)", "Direction", "Warning limit", "Time to limit"].map((h) => (
                 <th key={h} className="font-normal py-1 pr-3">{h}</th>
               ))}
             </tr>
@@ -92,11 +101,11 @@ function Detail({ item, mapService }) {
           <tbody>
             {metrics.map(([name, m]) => (
               <tr key={name} className="border-t border-[#27272A]">
-                <td className="py-1 pr-3">{words(name)}</td>
+                <td className="py-1 pr-3" title={name}>{metricName(name)}</td>
                 <td className="pr-3">{number(m.current)}</td>
                 <td className="pr-3">{number(m.ols_slope)}</td>
                 <td className="pr-3">{number(m.r_squared)}</td>
-                <td className="pr-3">{m.ols_trend || "—"}</td>
+                <td className="pr-3">{m.ols_trend === "insufficient_history" ? "not enough history" : words(m.ols_trend) || "—"}</td>
                 <td className="pr-3">{number(m.breach_threshold)}</td>
                 <td>{m.time_to_breach_min == null ? "—" : breach(m.time_to_breach_min)}</td>
               </tr>
@@ -160,8 +169,7 @@ export default function Predictions({ mapService }) {
           </button>
         ))}
         <span className="ml-auto text-[11px] text-zinc-500">
-          Saved snapshot from {stamp(data.generated_at)} UTC · {data.horizon_minutes}-minute horizon · does not change
-          when you upload a log
+          Calculated {stamp(data.generated_at)} UTC · {data.horizon_minutes}-minute horizon
         </span>
       </div>
 
@@ -180,7 +188,7 @@ export default function Predictions({ mapService }) {
                 <Badge level={p.risk_level} />
               </div>
               <div className="text-zinc-400 mt-1">
-                {p.dataset_id} · score {number(p.risk_score)} · {(p.risk_patterns || []).map(words).join(", ") || "no pattern"}
+                {p.dataset_id} · score {number(p.risk_score)} · {patternText(p.risk_patterns) || "no warning signs"}
               </div>
             </button>
           ))}

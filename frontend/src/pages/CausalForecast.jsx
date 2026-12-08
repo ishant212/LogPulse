@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { api } from "../api/client";
 import CausalGraph from "../components/CausalGraph";
+import { explainTrigger, metricName } from "../lib/plain";
 
 const CARD = "bg-[#121215] border border-[#27272A] rounded-lg p-4";
 const SELECT = "bg-[#09090B] border border-[#27272A] rounded-md px-2 py-1 text-xs text-zinc-200";
@@ -88,6 +89,13 @@ export default function CausalForecast({ mapService }) {
     (a, b) => (a.scope === b.scope ? 0 : a.scope === "cross_service" ? -1 : 1)
   );
   const series = forecast?.series;
+  const lead = groups.find((g) => g.group_id === groupId) || groups[0];
+  const followers = lead?.affected_services.filter((s) => s !== lead.root_service) || [];
+  const story = !graph
+    ? ""
+    : lead?.scope === "cross_service"
+    ? `${mapService(lead.root_service)} probably started it, and ${followers.map(mapService).join(", ")} had trouble around the same time.`
+    : "no service appears to be dragging another one down in this data.";
   const points = (series?.points || []).map((p) => ({ ...p, time: clock(p.timestamp) }));
 
   return (
@@ -114,10 +122,12 @@ export default function CausalForecast({ mapService }) {
         {error && <span className="text-rose-400">{error}</span>}
       </div>
 
+      {story && <p className="text-xs text-sky-200 px-1">In short: {story}</p>}
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div className={`${CARD} xl:col-span-8`}>
           <h3 className="text-xs font-semibold text-zinc-100 mb-1">
-            Causal graph {groupId && `— ${groupId}`}
+            Which service affected which? {groupId && `(${groupId})`}
           </h3>
           <p className="text-[11px] text-zinc-500 mb-3">
             Links are hypotheses from timing and the configured dependency map, not proof of cause. Click a node to
@@ -171,7 +181,7 @@ export default function CausalForecast({ mapService }) {
             <select className={SELECT} value={series?.metric || ""} onChange={(e) => setMetric(e.target.value)} aria-label="Metric">
               {(forecast?.metrics || []).map((m) => (
                 <option key={m} value={m}>
-                  {m.replace("_", " ")}
+                  {metricName(m)}
                 </option>
               ))}
             </select>
@@ -191,7 +201,9 @@ export default function CausalForecast({ mapService }) {
               </span>
               <span className="text-zinc-300">{series.why}</span>
               {series.r_squared != null && (
-                <span className="text-zinc-500 font-mono-tabular">fit R² {series.r_squared}</span>
+                <span className="text-zinc-500 font-mono-tabular">
+                  trend is {series.r_squared >= 0.7 ? "clear" : series.r_squared >= 0.3 ? "moderate" : "too weak to rely on"} (R² {series.r_squared})
+                </span>
               )}
             </div>
           )}
@@ -265,7 +277,11 @@ export default function CausalForecast({ mapService }) {
               <span className="text-zinc-500 shrink-0">{stamp(item.timestamp)}</span>
               <span className="text-sky-300 shrink-0 w-36 truncate">{mapService(item.service)}</span>
               <span className="text-zinc-400 shrink-0 w-20">{item.severity || "metric"}</span>
-              <span className="text-zinc-300 truncate">{item.description}</span>
+              <span className="text-zinc-300 truncate" title={item.description}>
+                {item.event_type === "anomaly"
+                  ? explainTrigger(item.description)
+                  : `${metricName(item.metric)} rose from ${item.previous_value} to ${item.value}`}
+              </span>
             </button>
           ))}
         </div>

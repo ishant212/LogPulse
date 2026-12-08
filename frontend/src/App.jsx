@@ -11,6 +11,7 @@ import {
 import { api } from "./api/client";
 import ExplorerBaselines from "./pages/ExplorerBaselines";
 import LogUpload from "./components/LogUpload";
+import PageGuide from "./components/PageGuide";
 
 const AnomalyEvidence = lazy(() => import("./pages/AnomalyEvidence"));
 const CausalForecast = lazy(() => import("./pages/CausalForecast"));
@@ -18,11 +19,11 @@ const Predictions = lazy(() => import("./pages/Predictions"));
 const Advisor = lazy(() => import("./pages/Advisor"));
 
 const TABS = [
-  { id: "explore", label: "Telemetry & Baselines", code: "01", icon: Activity },
-  { id: "anomalies", label: "Anomaly & Evidence", code: "02", icon: ShieldAlert },
-  { id: "graph", label: "Causal Graph & Forecast", code: "03", icon: GitFork },
+  { id: "explore", label: "System Overview", code: "01", icon: Activity },
+  { id: "anomalies", label: "Problems Found", code: "02", icon: ShieldAlert },
+  { id: "graph", label: "Connections & Forecast", code: "03", icon: GitFork },
   { id: "predictions", label: "Predictions & Risk", code: "04", icon: TrendingUp },
-  { id: "advisor", label: "Offline SRE Advisor", code: "05", icon: TerminalSquare },
+  { id: "advisor", label: "Ask the Advisor", code: "05", icon: TerminalSquare },
 ];
 
 export default function App() {
@@ -78,6 +79,19 @@ export default function App() {
   const criticalCount = anomalies.filter(
     (a) => a.severity_tag === "CRITICAL" || a.severity_tag === "HIGH"
   ).length;
+
+  const count = (level) => anomalies.filter((a) => a.severity_tag === level).length;
+  const summaries = {
+    explore: overview?.total_logs
+      ? `${overview.total_logs.toLocaleString()} log lines from ${overview.services?.length || 0} components; ` +
+        `${((overview.error_count / overview.total_logs) * 100).toFixed(1)}% are errors. ` +
+        `${overview.services?.[0]?.service || "One component"} writes the most.`
+      : "",
+    anomalies: anomalies.length
+      ? `${anomalies.length} unusual minutes found: ${count("CRITICAL")} critical, ${count("HIGH")} high, ` +
+        `${count("MEDIUM")} medium, ${count("LOW")} low. Start with the critical ones.`
+      : "",
+  };
 
   return (
     <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] flex flex-col">
@@ -159,6 +173,7 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5">
+        <PageGuide tab={activeTab} summary={summaries[activeTab]} />
         <Suspense
           fallback={
             <div className="py-12 text-center text-xs font-mono-tabular text-zinc-500">

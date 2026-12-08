@@ -256,6 +256,13 @@ def query_overview_stats(
             f"SELECT COALESCE(CAST(service AS VARCHAR), 'unknown') AS svc, COUNT(*) AS cnt FROM {rel_sql}{where_sql} GROUP BY 1 ORDER BY cnt DESC",
             rel_params + where_params,
         ).fetchall()
+        health_rows = con.execute(
+            f"SELECT COALESCE(CAST(service AS VARCHAR), 'unknown') AS svc, "
+            "COUNT(*) FILTER (WHERE UPPER(CAST(level AS VARCHAR)) IN ('ERROR', 'CRITICAL', 'FATAL')), "
+            "COUNT(*) FILTER (WHERE UPPER(CAST(level AS VARCHAR)) IN ('WARN', 'WARNING')) "
+            f"FROM {rel_sql}{where_sql} GROUP BY 1",
+            rel_params + where_params,
+        ).fetchall()
         lvl_rows = con.execute(
             f"SELECT COALESCE(CAST(level AS VARCHAR), 'INFO') AS lvl, COUNT(*) AS cnt FROM {rel_sql}{where_sql} GROUP BY 1 ORDER BY cnt DESC",
             rel_params + where_params,
@@ -278,6 +285,7 @@ def query_overview_stats(
                 "end": ts_max.isoformat() if ts_max is not None and pd.notna(ts_max) else None,
             },
             "services": [(str(r[0]), int(r[1])) for r in svc_rows],
+            "service_health": {str(r[0]): (int(r[1]), int(r[2])) for r in health_rows},
             "levels": levels,
             "error_count": error_count,
             "templates": to_records(tmpl_df) if not tmpl_df.empty else [],

@@ -5,19 +5,12 @@ import { api } from "../api/client";
 const CARD = "bg-[#121215] border border-[#27272A] rounded-lg";
 const STORE = "logpulse.advisor.chats";
 const SUGGESTIONS = [
-  "What's with my logs?",
-  "What is the actual problem this system solves?",
-  "What are the current system limitations?",
-  "What should I implement next?",
-  "Which requirements are still pending?",
-  "How can I improve the existing system?",
-  "Explain the current project architecture.",
+  "What is wrong in my logs?",
+  "What should I fix first?",
+  "Which component has the most problems?",
+  "Explain incident INC-0001",
+  "How can I improve this system?",
 ];
-const STATUS = {
-  code_present: ["✓", "text-emerald-400", "Code present"],
-  partial: ["◐", "text-amber-400", "Partial"],
-  missing: ["✕", "text-rose-400", "Missing"],
-};
 
 const newChat = () => ({ id: String(Date.now()), title: "New conversation", messages: [] });
 
@@ -70,7 +63,7 @@ export default function Advisor() {
   const [activeId, setActiveId] = useState(() => chats[0].id);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(null);
+  const [dataset, setDataset] = useState(null);
   const abort = useRef(null);
   const bottom = useRef(null);
   const chat = chats.find((c) => c.id === activeId) || chats[0];
@@ -79,7 +72,7 @@ export default function Advisor() {
     localStorage.setItem(STORE, JSON.stringify(chats.slice(0, 20)));
   }, [chats]);
   useEffect(() => {
-    api.advisorStatus().then(setStatus).catch(() => setStatus(null));
+    api.advisorDataset().then(setDataset).catch(() => setDataset(null));
     return () => abort.current?.abort();
   }, []);
   useEffect(() => {
@@ -96,6 +89,7 @@ export default function Advisor() {
       .filter((m) => m.content)
       .slice(-6)
       .map(({ role, content }) => ({ role, content: content.slice(0, 8000) }));
+    const progress = [...chat.messages].reverse().find((m) => m.progress)?.progress;
     setInput("");
     setBusy(true);
     update(id, (c) => ({
@@ -111,9 +105,9 @@ export default function Advisor() {
     abort.current = new AbortController();
     try {
       await api.advisorChat(
-        { message, history },
+        { message, history, ...(progress && { progress }) },
         (event) => {
-          if (event.type === "meta") patch((m) => ({ ...m, sources: event.sources }));
+          if (event.type === "meta") patch((m) => ({ ...m, sources: event.sources, progress: event.progress }));
           if (event.type === "token") patch((m) => ({ ...m, content: m.content + event.text }));
           if (event.type === "done") patch((m) => ({ ...m, source: event.source, error: event.error }));
           if (event.type === "error") patch((m) => ({ ...m, error: event.error }));
@@ -126,6 +120,8 @@ export default function Advisor() {
       setBusy(false);
     }
   };
+
+  const doneProblems = [...chat.messages].reverse().find((m) => m.progress)?.progress?.done || [];
 
   const startNew = () => {
     const fresh = newChat();
@@ -164,7 +160,7 @@ export default function Advisor() {
             <div className="space-y-3 py-6 text-center">
               <h2 className="text-sm font-semibold text-zinc-100">LogPulse Advisor</h2>
               <p className="text-xs text-zinc-400">
-                Ask about your logs and incidents, or about this project. Runs on a local model; nothing leaves this machine.
+                Ask about the log file you ingested. Runs on a local model; nothing leaves this machine.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
@@ -182,7 +178,7 @@ export default function Advisor() {
               </div>
             ) : (
               <div key={i} className="text-xs text-zinc-300 leading-relaxed space-y-1">
-                {m.content ? <Markdown text={m.content} /> : !m.error && <p className="text-zinc-500">{busy ? "Thinking… the first answer can take a minute." : "No answer."}</p>}
+                {m.content ? <Markdown text={m.content} /> : !m.error && <p className="text-zinc-500">{busy ? "Reading your logs…" : "No answer."}</p>}
                 {m.error && !m.source && <p className="text-rose-400">{m.error}</p>}
                 {(m.source || m.sources?.length > 0) && (
                   <p className="text-[10px] font-mono-tabular text-zinc-600 pt-1">
@@ -207,7 +203,7 @@ export default function Advisor() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={2000}
-            placeholder="Why is kernel failing? What should I do next?"
+            placeholder="Ask about your log, or reply: done · still failing · how? · next"
             className="flex-1 bg-[#09090B] border border-[#27272A] rounded-md px-3 py-2 text-xs text-zinc-100 outline-none focus:border-sky-500/50"
           />
           {busy ? (
@@ -222,26 +218,40 @@ export default function Advisor() {
         </form>
       </section>
 
-      <aside className={`${CARD} lg:col-span-3 p-3 overflow-y-auto`}>
-        <h3 className="text-xs font-semibold text-zinc-100">Project progress</h3>
-        <p className="text-[10px] text-zinc-500 mb-2">Checked against the code. “Code present” does not mean tested.</p>
-        {(status?.items || []).map((item) => {
-          const [icon, color, label] = STATUS[item.status];
-          return (
-            <button
-              key={item.id}
-              onClick={() => send(`What is the status of the requirement "${item.title}", and what are its limitations?`)}
-              title={`${label}. ${item.caveats.join(" ")}`}
-              className="w-full text-left flex gap-2 py-1.5 text-[11px] hover:bg-[#18181B]"
-            >
-              <span className={color}>{icon}</span>
-              <span className="text-zinc-300">
-                {item.title}
-                {item.owner !== "us" && <span className="text-zinc-500"> · teammates</span>}
-              </span>
-            </button>
-          );
-        })}
+      <aside className={`${CARD} lg:col-span-3 p-3 overflow-y-auto space-y-3`}>
+        <div>
+          <h3 className="text-xs font-semibold text-zinc-100">Your ingested log</h3>
+          <p className="text-[10px] text-zinc-500">The advisor answers from this file only.</p>
+        </div>
+        {dataset?.total_lines ? (
+          <>
+            <div className="text-[11px] text-zinc-300 space-y-0.5">
+              <p className="font-mono-tabular text-sky-300 break-all">{(dataset.files || []).join(", ")}</p>
+              <p>{dataset.total_lines.toLocaleString()} lines</p>
+              <p>{dataset.error_lines.toLocaleString()} errors · {dataset.warning_lines.toLocaleString()} warnings</p>
+              <p className="text-zinc-500">{dataset.start} to {dataset.end}</p>
+            </div>
+            <div>
+              <h4 className="text-[11px] font-semibold text-zinc-300 mb-1">Biggest problems (click to ask)</h4>
+              {dataset.problems.map((p) => (
+                <button
+                  key={`${p.service}-${p.message}`}
+                  onClick={() => send(`Why is ${p.service} failing with "${p.message.slice(0, 80)}"?`)}
+                  className="w-full text-left py-1.5 text-[11px] border-t border-[#27272A] hover:bg-[#18181B]"
+                >
+                  {doneProblems.includes(`${p.service}|${p.message}`) && (
+                    <span className="text-emerald-400">✓ done </span>
+                  )}
+                  <span className="text-rose-300 font-mono-tabular">{p.count}×</span>{" "}
+                  <span className="text-zinc-400">{p.service}</span>
+                  <span className="block text-zinc-300 line-clamp-2">{p.message}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-[11px] text-zinc-500">No log file ingested yet.</p>
+        )}
       </aside>
     </div>
   );

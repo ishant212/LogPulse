@@ -50,7 +50,13 @@ def overview(
         "total_logs": stats["total_logs"],
         "time_range": stats["time_range"],
         "services": [
-            {"service": store.alias(k, profile), "raw": k, "count": int(v)}
+            {
+                "service": store.alias(k, profile),
+                "raw": k,
+                "count": int(v),
+                "errors": stats["service_health"].get(k, (0, 0))[0],
+                "warnings": stats["service_health"].get(k, (0, 0))[1],
+            }
             for k, v in stats["services"]
         ],
         "levels": stats["levels"],
