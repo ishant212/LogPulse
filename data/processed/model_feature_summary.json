@@ -3,6 +3,7 @@
   "selected_features": [
     "log_volume",
     "error_rate",
+    "warning_rate",
     "unique_templates",
     "template_rarity",
     "avg_latency"
@@ -18,6 +19,7 @@
   "feature_dtypes": {
     "log_volume": "int64",
     "error_rate": "float64",
+    "warning_rate": "float64",
     "unique_templates": "float64",
     "template_rarity": "float64",
     "avg_latency": "float64"
@@ -25,6 +27,7 @@
   "valid_counts": {
     "log_volume": 1382,
     "error_rate": 1382,
+    "warning_rate": 1382,
     "unique_templates": 1382,
     "template_rarity": 1382,
     "avg_latency": 0
@@ -32,6 +35,7 @@
   "missing_counts": {
     "log_volume": 0,
     "error_rate": 0,
+    "warning_rate": 0,
     "unique_templates": 0,
     "template_rarity": 0,
     "avg_latency": 1382
@@ -40,6 +44,7 @@
     "BGL": [
       "log_volume",
       "error_rate",
+      "warning_rate",
       "unique_templates",
       "template_rarity"
     ]
@@ -74,5 +79,5 @@
     "http_5xx_count": "Ultra-sparse (0.19% corpus coverage) with zero variance (all 15 valid observations equal 0.0).",
     "http_failure_rate": "Ultra-sparse (0.19% corpus coverage, OpenStack only; 99.81% missing across corpus)."
   },
-  "generated_at": "2026-12-07T12:44:03.490019+00:00"
+  "generated_at": "2026-12-08T05:55:27.871011+00:00"
 }

@@ -42,6 +42,7 @@ export const api = {
     ),
   graph: (params) => request(`/api/graph?${query(params)}`),
   forecast: (params) => request(`/api/forecast?${query(params)}`),
+  predictions: () => request("/api/predictions"),
   advisorStatus: () => request("/api/advisor/status"),
   advisorChat: async (body, onEvent, signal) => {
     const res = await fetch(`${API_BASE_URL}/api/advisor/chat`, {

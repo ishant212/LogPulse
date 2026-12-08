@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.routes import advisor, anomalies, datasets, graph, pipeline
+from app.routes import advisor, anomalies, datasets, graph, pipeline, predictions
 from core import config as cfg
 
 app = FastAPI(title="LogPulse API", version="0.2.0")
@@ -22,6 +22,7 @@ app.include_router(anomalies.router)
 app.include_router(pipeline.router)
 app.include_router(graph.router)
 app.include_router(advisor.router)
+app.include_router(predictions.router)
 
 if cfg.FRONTEND_DIST.exists():
     app.mount("/", StaticFiles(directory=cfg.FRONTEND_DIST, html=True), name="ui")

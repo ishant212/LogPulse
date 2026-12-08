@@ -57,7 +57,15 @@ def _live_context() -> dict[str, Any]:
         evaluation = json.loads(cfg.BASELINE_PATH.read_text(encoding="utf-8")).get("ground_truth_eval")
         if evaluation:
             log_stats["ground_truth_eval"] = evaluation
+    # Written by the prediction agent (Part 2); read only.
+    predictions_path = cfg.PROCESSED_DIR / "predictions.json"
+    predictions = (
+        json.loads(predictions_path.read_text(encoding="utf-8")).get("predictions", [])
+        if predictions_path.exists()
+        else []
+    )
     return {
+        "predictions": predictions,
         "anomalies": anomalies,
         "correlations": run_correlation(anomalies, output_path=None),
         "risks": risks,

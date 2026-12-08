@@ -20,7 +20,8 @@ Template novelty scoring sits between detection and triage. Everything runs loca
 1. **Telemetry:** the loaded logs and service health.
 2. **Anomaly & Evidence:** open a critical incident and show its raw lines. Run triage once *before* presenting; the first run is slow.
 3. **Causal Graph:** choose the OpenStack dataset, click `GRP-0001`, show `nova-api -> nova-compute`.
-4. **Advisor:** ask "What's with my logs?", then a follow-up.
+4. **Predictions & Risk:** choose BGL, open a HIGH risk, show why and what next.
+5. **Advisor:** ask "What's with my logs?", then a follow-up, then "What should I implement next?". Warm the model with one question beforehand.
 
 ## Slide 4 — Honest limits (45 s)
 - Detection recall is low on the labelled BGL sample.

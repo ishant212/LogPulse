@@ -53,7 +53,8 @@ def test_incident_evidence_is_cited_and_secrets_redacted():
     }
     events = list(stream_answer("Why is kernel failing?", anomalies=[anomaly], use_llm=False))
     assert "INC-0007" in events[0]["sources"]
-    text = events[1]["text"]
+    text = "".join(e["text"] for e in events if e["type"] == "token")
+    assert "1 anomalies (1 HIGH)" in text
     assert "L#42" in text and "hunter2" not in text
     assert events[-1]["source"] == "rules_fallback"
 
@@ -63,6 +64,44 @@ def test_unreachable_model_falls_back():
         def stream(self, _messages):
             raise ConnectionError("offline")
 
-    events = list(stream_answer("What should I implement next?", llm=Broken()))
+    events = list(stream_answer("How does the upload API work?", llm=Broken()))
     assert events[-1]["source"] == "rules_fallback"
     assert "offline" in events[-1]["error"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["What should I implement next?", "Which requirements are still pending?", "What are the current system limitations?"],
+)
+def test_progress_questions_need_no_model(question):
+    events = list(stream_answer(question, llm=object()))
+    assert events[-1]["source"] == "verified_checklist"
+
+
+def test_cpu_question_states_that_no_cpu_metric_exists():
+    events = list(stream_answer("Why is CPU high?", llm=object()))
+    assert "no CPU" in events[1]["text"]
+    assert events[-1]["source"] == "verified_checklist"
+
+
+def test_plan_leaves_part_two_to_teammates():
+    text = list(stream_answer("What should I implement next?", llm=object()))[1]["text"]
+    assert "### 1." in text and "### 1. Predict" not in text
+
+
+def test_architecture_lists_only_files_that_exist():
+    events = list(stream_answer("Explain the current project architecture.", llm=object()))
+    assert events[-1]["source"] == "verified_checklist"
+    assert "agents/correlation_agent.py" in events[1]["text"]
+    assert "agents/does_not_exist.py" not in events[1]["text"]
+
+
+def test_predictions_are_limited_to_the_loaded_dataset():
+    anomaly = {"incident_id": "INC-1", "dataset_id": "BGL", "service": "kernel", "severity_tag": "HIGH"}
+    predictions = [
+        {"dataset_id": "BGL", "service": "kernel", "risk_level": "HIGH", "risk_score": 0.9},
+        {"dataset_id": "Hadoop", "service": "other-system", "risk_level": "HIGH", "risk_score": 0.99},
+    ]
+    events = list(stream_answer("What's with my logs?", anomalies=[anomaly], predictions=predictions, use_llm=False))
+    facts = events[1]["text"]
+    assert "kernel HIGH" in facts and "other-system" not in facts

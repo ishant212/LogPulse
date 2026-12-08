@@ -4,6 +4,7 @@ import {
   ShieldAlert,
   GitFork,
   TerminalSquare,
+  TrendingUp,
   Upload,
   RefreshCw,
   Layers,
@@ -13,13 +14,15 @@ import ExplorerBaselines from "./pages/ExplorerBaselines";
 import AnomalyEvidence from "./pages/AnomalyEvidence";
 import CausalForecast from "./pages/CausalForecast";
 import Advisor from "./pages/Advisor";
+import Predictions from "./pages/Predictions";
 import LogUpload from "./components/LogUpload";
 
 const TABS = [
   { id: "explore", label: "Telemetry & Baselines", code: "01", icon: Activity },
   { id: "anomalies", label: "Anomaly & Evidence", code: "02", icon: ShieldAlert },
   { id: "graph", label: "Causal Graph & Forecast", code: "03", icon: GitFork },
-  { id: "advisor", label: "Offline SRE Advisor", code: "04", icon: TerminalSquare },
+  { id: "predictions", label: "Predictions & Risk", code: "04", icon: TrendingUp },
+  { id: "advisor", label: "Offline SRE Advisor", code: "05", icon: TerminalSquare },
 ];
 
 export default function App() {
@@ -208,6 +211,8 @@ export default function App() {
         )}
 
         {activeTab === "graph" && <CausalForecast mapService={mapService} />}
+
+        {activeTab === "predictions" && <Predictions mapService={mapService} />}
 
         {activeTab === "advisor" && <Advisor />}
       </main>

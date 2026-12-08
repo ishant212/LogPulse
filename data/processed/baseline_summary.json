@@ -1826,29 +1826,5 @@
       "valid_windows": 1382
     }
   },
-  "generated_at": "2026-12-07T12:44:03.459341+00:00",
-  "ground_truth_eval": {
-    "BGL": {
-      "labeled_windows": 1382,
-      "positive_windows": 125,
-      "tp": 6,
-      "fp": 23,
-      "tn": 1234,
-      "fn": 119,
-      "precision": 0.2069,
-      "recall": 0.048,
-      "f1": 0.0779,
-      "false_positive_rate": 0.0183
-    }
-  },
-  "triage_summary": {
-    "agent_framework": "langgraph",
-    "model": "qwen3:4b",
-    "ollama_base_url": "http://localhost:11434",
-    "total_anomalies": 29,
-    "triaged_count": 10,
-    "llm_triaged_count": 10,
-    "fallback_count": 0,
-    "skipped_count": 19
-  }
+  "generated_at": "2026-12-08T05:55:27.811453+00:00"
 }

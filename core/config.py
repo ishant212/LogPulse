@@ -35,6 +35,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "enable_triage_agent": True,
     "triage_model": os.getenv("LOGPULSE_TRIAGE_MODEL", "qwen3:4b"),
     "reasoning_model": os.getenv("LOGPULSE_REASONING_MODEL", "qwen3:8b"),
+    "advisor_model": os.getenv("LOGPULSE_ADVISOR_MODEL", "llama3.2:3b"),
     "embedding_model": os.getenv("LOGPULSE_EMBEDDING_MODEL", "nomic-embed-text:latest"),
     "ollama_base_url": os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
     "max_triage_incidents": 10,
@@ -52,6 +53,7 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
     for key, variable in (
         ("triage_model", "LOGPULSE_TRIAGE_MODEL"),
         ("reasoning_model", "LOGPULSE_REASONING_MODEL"),
+        ("advisor_model", "LOGPULSE_ADVISOR_MODEL"),
         ("ollama_base_url", "OLLAMA_BASE_URL"),
     ):
         if os.getenv(variable):

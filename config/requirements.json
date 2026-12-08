@@ -3,6 +3,25 @@
   "problem": "Operators face large, mixed-format system logs and find incidents late. The goal is an AI-powered log intelligence solution that detects anomalies, correlates events, predicts failures and recommends actions with clear evidence.",
   "users": "Site reliability and operations engineers (inferred from the slides and UI; the slides do not name a user).",
   "workflow": "Raw logs -> parse -> window features -> anomaly detection -> template novelty consensus -> triage -> event correlation -> prediction and recommendations -> dashboard and advisor agent.",
+  "blockers": [
+    {
+      "title": "Gradual-drift detector floods results",
+      "what": "In calculate_gradual_drift (agents/anomaly_agent.py), let the baseline adapt after a sustained shift, then compare precision and recall on the BGL sample before and after.",
+      "why": "Rerunning the pipeline or uploading the BGL sample gives 779 anomalies from 1382 windows, 751 of them from drift. Remove this entry once fixed.",
+      "outcome": "Uploading a log during the demo no longer buries real incidents."
+    }
+  ],
+  "agents": [
+    ["Parser", "agents/parser.py", "raw log files", "one canonical event schema"],
+    ["Feature engine", "agents/feature_engine.py", "events", "per-service time-window metrics"],
+    ["Anomaly detector", "agents/anomaly_agent.py", "window metrics", "scored anomalies with evidence lines"],
+    ["Template novelty", "agents/novelty_consensus.py", "anomalies and log templates", "ensemble consensus score"],
+    ["Triage (LangGraph)", "agents/triage_agent.py", "one anomaly", "cause hypothesis and actions"],
+    ["Correlation", "agents/correlation_agent.py", "anomalies", "groups, likely origin, graph and timeline"],
+    ["Trend forecast", "agents/forecast.py", "window metrics", "breach forecast per service"],
+    ["Prediction (Part 2)", "agents/prediction_agent.py", "window metrics, anomalies, correlations", "risk scores, patterns and actions"],
+    ["Advisor (LangGraph)", "agents/advisor_agent.py", "a question", "grounded answer with sources"]
+  ],
   "items": [
     {
       "id": "prototype", "group": "Deliverable", "title": "Working prototype (Web or Docker)", "owner": "us",
@@ -21,15 +40,15 @@
     {
       "id": "predict", "group": "Day 2", "title": "Predict incidents and failures; score risk High/Medium/Low", "owner": "teammates (Part 2)",
       "checks": [["agents/prediction_agent.py", "def run_prediction"]],
-      "caveats": ["agents/forecast.py gives a simple linear-trend breach forecast; it is not the Part 2 prediction agent."],
-      "next_step": "Owned by teammates. Agree with them how predictions.json replaces or feeds /api/forecast.",
+      "caveats": ["Two tests in tests/test_prediction.py fail with pandas 3: agents/prediction_agent.py (lines 369 and 468) assumes nanosecond timestamps, so slopes are 1000 times too large.", "The Predictions tab shows a saved snapshot; the Causal Graph tab still uses agents/forecast.py."],
+      "next_step": "Ask the owner to convert timestamps with .dt.as_unit('ns') before the integer cast, then regenerate predictions.json.",
       "outcome": "One source of predictions in the dashboard and advisor."
     },
     {
       "id": "recommend", "group": "Day 2", "title": "Actionable recommendations with confidence, impact and recovery time", "owner": "teammates (Part 2)",
       "checks": [["agents/prediction_agent.py", "expected_recovery_time_min"]],
-      "caveats": ["Triage already suggests actions and a confidence, without expected recovery time."],
-      "next_step": "Owned by teammates.",
+      "caveats": ["Recovery time is a preset estimate, not measured history.", "predictions.json is a saved snapshot and is not refreshed when a log is uploaded."],
+      "next_step": "Run the prediction agent as a pipeline stage once its timestamp bug is fixed.",
       "outcome": "Recommendations include recovery time and impact."
     },
     {

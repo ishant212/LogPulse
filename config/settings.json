@@ -9,6 +9,7 @@
   "enable_triage_agent": true,
   "triage_model": "qwen3:8b",
   "reasoning_model": "qwen3:8b",
+  "advisor_model": "llama3.2:3b",
   "embedding_model": "nomic-embed-text:latest",
   "ollama_base_url": "http://localhost:11434",
   "max_triage_incidents": 10,
