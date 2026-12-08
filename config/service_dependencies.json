@@ -1,0 +1,23 @@
+{
+  "_note": "depends_on lists the upstream services whose failures can propagate into this one (graph edges run upstream -> downstream). environment, version and dependency edges are illustrative; replace them with real deployment metadata.",
+  "default": {"environment": "production", "version": "unknown", "tier": "compute", "depends_on": []},
+  "name_map": {
+    "dfs.FSNamesystem": "hdfs-namenode",
+    "dfs.DataNode": "hdfs-datanode",
+    "dfs.FSDataset": "hdfs-datanode",
+    "dfs.DataBlockScanner": "hdfs-datanode"
+  },
+  "services": {
+    "nova-api": {"environment": "production", "version": "v2.4.1", "tier": "gateway", "depends_on": []},
+    "nova-scheduler": {"environment": "production", "version": "v2.4.1", "tier": "control_plane", "depends_on": ["nova-api"]},
+    "nova-compute": {"environment": "production", "version": "v2.4.1", "tier": "compute", "depends_on": ["nova-scheduler"]},
+    "hdfs-namenode": {"environment": "production", "version": "v3.3.0", "tier": "control_plane", "depends_on": []},
+    "hdfs-datanode": {"environment": "production", "version": "v3.3.0", "tier": "storage", "depends_on": ["hdfs-namenode"]},
+    "apache": {"environment": "production", "version": "v2.4.57", "tier": "gateway", "depends_on": []},
+    "hardware": {"environment": "production", "version": "unknown", "tier": "compute", "depends_on": []},
+    "kernel": {"environment": "production", "version": "unknown", "tier": "compute", "depends_on": ["hardware"]},
+    "mmcs": {"environment": "production", "version": "unknown", "tier": "control_plane", "depends_on": ["hardware"]},
+    "discovery": {"environment": "production", "version": "unknown", "tier": "control_plane", "depends_on": ["hardware"]},
+    "app": {"environment": "production", "version": "unknown", "tier": "compute", "depends_on": ["kernel"]}
+  }
+}

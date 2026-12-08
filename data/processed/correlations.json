@@ -1,0 +1,1234 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-08T05:10:02.529765+00:00",
+  "window_minutes": 10,
+  "summary": {
+    "total_events": 29,
+    "skipped_events": 0,
+    "correlated_groups": 8,
+    "cross_service_groups": 0
+  },
+  "enriched_events": [
+    {
+      "incident_id": "INC-0011",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-13T17:41:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.5895,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
+      "evidence_line_ids": [
+        170,
+        171,
+        172
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0018",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:54:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5342,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53)",
+      "evidence_line_ids": [
+        217,
+        216,
+        218
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0001",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:55:00+00:00",
+      "severity": "CRITICAL",
+      "anomaly_score": 0.8573,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        220,
+        219,
+        221
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0022",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:56:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.522,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        223,
+        222,
+        224
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0027",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T09:59:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.45,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0)",
+      "evidence_line_ids": [
+        225
+      ],
+      "group_id": "GRP-0001",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0019",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:17:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5313,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "evidence_line_ids": [
+        230,
+        228,
+        229
+      ],
+      "group_id": "GRP-0002",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0004",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:18:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7506,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +8.39 (|z|=8.39 >= 3.0)",
+      "evidence_line_ids": [
+        231,
+        232
+      ],
+      "group_id": "GRP-0002",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0015",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:26:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5546,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
+      "evidence_line_ids": [
+        240,
+        241,
+        242
+      ],
+      "group_id": "GRP-0002",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0026",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:36:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.457,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0)",
+      "evidence_line_ids": [
+        250
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0002",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:43:00+00:00",
+      "severity": "CRITICAL",
+      "anomaly_score": 0.849,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.60)",
+      "evidence_line_ids": [
+        255,
+        256,
+        257
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0021",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:44:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5241,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        260,
+        261,
+        262
+      ],
+      "group_id": "GRP-0003",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0025",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:51:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5119,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "evidence_line_ids": [
+        271,
+        269,
+        270
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0020",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:57:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5285,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.53)",
+      "evidence_line_ids": [
+        277,
+        275,
+        276
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0016",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T10:58:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5546,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
+      "evidence_line_ids": [
+        280,
+        278,
+        279
+      ],
+      "group_id": "GRP-0004",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0023",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:02:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5129,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "evidence_line_ids": [
+        288,
+        286,
+        287
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0009",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-14T11:30:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.6495,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        305,
+        306,
+        307
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0006",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-26T09:31:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7063,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +14.99 (|z|=14.99 >= 3.0)",
+      "evidence_line_ids": [
+        438
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0013",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-06-26T09:33:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.571,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +5.00 (|z|=5.00 >= 3.0); template_rarity (standard) Z-score = +4.28 (|z|=4.28 >= 3.0)",
+      "evidence_line_ids": [
+        441,
+        442,
+        443
+      ],
+      "group_id": "GRP-0005",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0028",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-07-23T17:55:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.45,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.51 (|z|=3.51 >= 3.0)",
+      "evidence_line_ids": [
+        1136
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0007",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "timestamp": "2005-08-03T16:14:00+00:00",
+      "severity": "CRITICAL",
+      "anomaly_score": 0.6876,
+      "detection_type": "COMBINED_ANOMALY",
+      "trigger_reason": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)",
+      "evidence_line_ids": [
+        1213,
+        1214,
+        1215
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "control_plane",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [],
+      "bosch_alias": "mmcs"
+    },
+    {
+      "incident_id": "INC-0003",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T02:57:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7895,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +25.00 (|z|=25.00 >= 3.0)",
+      "evidence_line_ids": [
+        1354,
+        1355
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0029",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-08-28T03:00:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.45,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +3.49 (|z|=3.49 >= 3.0)",
+      "evidence_line_ids": [
+        1356
+      ],
+      "group_id": "GRP-0006",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0010",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "timestamp": "2005-09-20T12:06:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.6057,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.61); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "evidence_line_ids": [
+        1415,
+        1416,
+        1417
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "control_plane",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [],
+      "bosch_alias": "mmcs"
+    },
+    {
+      "incident_id": "INC-0008",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "timestamp": "2005-09-20T12:09:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.6562,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.66); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "evidence_line_ids": [
+        1423,
+        1424,
+        1425
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "control_plane",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [],
+      "bosch_alias": "mmcs"
+    },
+    {
+      "incident_id": "INC-0014",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "timestamp": "2005-09-20T12:12:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.555,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.55)",
+      "evidence_line_ids": [
+        1435,
+        1436,
+        1437
+      ],
+      "group_id": "GRP-0007",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "control_plane",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [],
+      "bosch_alias": "mmcs"
+    },
+    {
+      "incident_id": "INC-0005",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-11-04T09:59:00+00:00",
+      "severity": "HIGH",
+      "anomaly_score": 0.7147,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "template_rarity (standard) Z-score = +21.82 (|z|=21.82 >= 3.0)",
+      "evidence_line_ids": [
+        1638
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0017",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-11-14T18:25:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5373,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)",
+      "evidence_line_ids": [
+        1748,
+        1749,
+        1750
+      ],
+      "group_id": null,
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0012",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-12-01T08:38:00+00:00",
+      "severity": "MEDIUM",
+      "anomaly_score": 0.5848,
+      "detection_type": "STATISTICAL_ANOMALY",
+      "trigger_reason": "unique_templates (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)",
+      "evidence_line_ids": [
+        1896,
+        1897,
+        1894
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    },
+    {
+      "incident_id": "INC-0024",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "timestamp": "2005-12-01T08:47:00+00:00",
+      "severity": "LOW",
+      "anomaly_score": 0.5124,
+      "detection_type": "MULTIVARIATE_ANOMALY",
+      "trigger_reason": "Isolation Forest model-level multivariate outlier (score=0.51)",
+      "evidence_line_ids": [
+        1918,
+        1919,
+        1920
+      ],
+      "group_id": "GRP-0008",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "depends_on": [
+        "hardware"
+      ],
+      "dependents": [
+        "app"
+      ],
+      "bosch_alias": "kernel"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "kernel",
+      "label": "kernel",
+      "dataset_id": "BGL",
+      "bosch_alias": "kernel",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "compute",
+      "anomaly_count": 25,
+      "max_severity": "CRITICAL",
+      "status": "anomalous"
+    },
+    {
+      "id": "mmcs",
+      "label": "mmcs",
+      "dataset_id": "BGL",
+      "bosch_alias": "mmcs",
+      "environment": "production",
+      "version": "unknown",
+      "tier": "control_plane",
+      "anomaly_count": 4,
+      "max_severity": "CRITICAL",
+      "status": "anomalous"
+    }
+  ],
+  "edges": [],
+  "correlated_groups": [
+    {
+      "group_id": "GRP-0001",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0018",
+        "INC-0001",
+        "INC-0022",
+        "INC-0027"
+      ],
+      "start_time": "2005-06-14T09:54:00+00:00",
+      "end_time": "2005-06-14T09:59:00+00:00",
+      "severity": "CRITICAL",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.42,
+      "summary": "4 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0002",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0019",
+        "INC-0004",
+        "INC-0015"
+      ],
+      "start_time": "2005-06-14T10:17:00+00:00",
+      "end_time": "2005-06-14T10:26:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.32,
+      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0003",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0026",
+        "INC-0002",
+        "INC-0021"
+      ],
+      "start_time": "2005-06-14T10:36:00+00:00",
+      "end_time": "2005-06-14T10:44:00+00:00",
+      "severity": "CRITICAL",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.34,
+      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0004",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0025",
+        "INC-0020",
+        "INC-0016"
+      ],
+      "start_time": "2005-06-14T10:51:00+00:00",
+      "end_time": "2005-06-14T10:58:00+00:00",
+      "severity": "LOW",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.36,
+      "summary": "3 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0005",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0006",
+        "INC-0013"
+      ],
+      "start_time": "2005-06-26T09:31:00+00:00",
+      "end_time": "2005-06-26T09:33:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.44,
+      "summary": "2 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0006",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0003",
+        "INC-0029"
+      ],
+      "start_time": "2005-08-28T02:57:00+00:00",
+      "end_time": "2005-08-28T03:00:00+00:00",
+      "severity": "HIGH",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.41,
+      "summary": "2 repeated anomalies on kernel (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0007",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "mmcs",
+      "affected_services": [
+        "mmcs"
+      ],
+      "incident_ids": [
+        "INC-0010",
+        "INC-0008",
+        "INC-0014"
+      ],
+      "start_time": "2005-09-20T12:06:00+00:00",
+      "end_time": "2005-09-20T12:12:00+00:00",
+      "severity": "MEDIUM",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.38,
+      "summary": "3 repeated anomalies on mmcs (no cross-service link)."
+    },
+    {
+      "group_id": "GRP-0008",
+      "dataset_id": "BGL",
+      "scope": "single_service",
+      "root_service": "kernel",
+      "affected_services": [
+        "kernel"
+      ],
+      "incident_ids": [
+        "INC-0012",
+        "INC-0024"
+      ],
+      "start_time": "2005-12-01T08:38:00+00:00",
+      "end_time": "2005-12-01T08:47:00+00:00",
+      "severity": "MEDIUM",
+      "lag_seconds": 0.0,
+      "correlation_confidence": 0.23,
+      "summary": "2 repeated anomalies on kernel (no cross-service link)."
+    }
+  ],
+  "timeline": [
+    {
+      "timestamp": "2005-06-13T17:41:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0011",
+      "group_id": null,
+      "severity": "MEDIUM",
+      "description": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-14T09:54:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0018",
+      "group_id": "GRP-0001",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.53)"
+    },
+    {
+      "timestamp": "2005-06-14T09:55:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0001",
+      "group_id": "GRP-0001",
+      "severity": "CRITICAL",
+      "description": "template_rarity (standard) Z-score = +21.32 (|z|=21.32 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T09:56:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0022",
+      "group_id": "GRP-0001",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T09:59:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0027",
+      "group_id": "GRP-0001",
+      "severity": "MEDIUM",
+      "description": "template_rarity (standard) Z-score = +3.20 (|z|=3.20 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-14T10:17:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0019",
+      "group_id": "GRP-0002",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.53); Rolling Z-Score unavailable (insufficient historical baseline)"
+    },
+    {
+      "timestamp": "2005-06-14T10:18:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0004",
+      "group_id": "GRP-0002",
+      "severity": "HIGH",
+      "description": "template_rarity (standard) Z-score = +8.39 (|z|=8.39 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-14T10:26:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0015",
+      "group_id": "GRP-0002",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+    },
+    {
+      "timestamp": "2005-06-14T10:36:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0026",
+      "group_id": "GRP-0003",
+      "severity": "MEDIUM",
+      "description": "template_rarity (standard) Z-score = +3.39 (|z|=3.39 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-14T10:43:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0002",
+      "group_id": "GRP-0003",
+      "severity": "CRITICAL",
+      "description": "log_volume (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); error_count (mad) Z-score = +9.24 (|z|=9.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.60)"
+    },
+    {
+      "timestamp": "2005-06-14T10:44:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0021",
+      "group_id": "GRP-0003",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-14T10:51:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0025",
+      "group_id": "GRP-0004",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
+    },
+    {
+      "timestamp": "2005-06-14T10:57:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0020",
+      "group_id": "GRP-0004",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.53)"
+    },
+    {
+      "timestamp": "2005-06-14T10:58:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0016",
+      "group_id": "GRP-0004",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+    },
+    {
+      "timestamp": "2005-06-14T11:02:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0023",
+      "group_id": null,
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
+    },
+    {
+      "timestamp": "2005-06-14T11:30:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0009",
+      "group_id": null,
+      "severity": "HIGH",
+      "description": "log_volume (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); error_count (mad) Z-score = +3.46 (|z|=3.46 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-06-26T09:31:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0006",
+      "group_id": "GRP-0005",
+      "severity": "HIGH",
+      "description": "template_rarity (standard) Z-score = +14.99 (|z|=14.99 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-06-26T09:33:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0013",
+      "group_id": "GRP-0005",
+      "severity": "MEDIUM",
+      "description": "log_volume (mad) Z-score = +5.00 (|z|=5.00 >= 3.0); template_rarity (standard) Z-score = +4.28 (|z|=4.28 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-07-23T17:55:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0028",
+      "group_id": null,
+      "severity": "MEDIUM",
+      "description": "template_rarity (standard) Z-score = +3.51 (|z|=3.51 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-08-03T16:14:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "incident_id": "INC-0007",
+      "group_id": null,
+      "severity": "CRITICAL",
+      "description": "log_volume (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); error_count (mad) Z-score = +4.24 (|z|=4.24 >= 3.0); Isolation Forest model-level multivariate outlier (score=0.52)"
+    },
+    {
+      "timestamp": "2005-08-28T02:57:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0003",
+      "group_id": "GRP-0006",
+      "severity": "HIGH",
+      "description": "template_rarity (standard) Z-score = +25.00 (|z|=25.00 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-08-28T03:00:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0029",
+      "group_id": "GRP-0006",
+      "severity": "MEDIUM",
+      "description": "template_rarity (standard) Z-score = +3.49 (|z|=3.49 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-09-20T12:06:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "incident_id": "INC-0010",
+      "group_id": "GRP-0007",
+      "severity": "MEDIUM",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.61); Rolling Z-Score unavailable (insufficient historical baseline)"
+    },
+    {
+      "timestamp": "2005-09-20T12:09:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "incident_id": "INC-0008",
+      "group_id": "GRP-0007",
+      "severity": "MEDIUM",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.66); Rolling Z-Score unavailable (insufficient historical baseline)"
+    },
+    {
+      "timestamp": "2005-09-20T12:12:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "mmcs",
+      "incident_id": "INC-0014",
+      "group_id": "GRP-0007",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.55)"
+    },
+    {
+      "timestamp": "2005-11-04T09:59:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0005",
+      "group_id": null,
+      "severity": "HIGH",
+      "description": "template_rarity (standard) Z-score = +21.82 (|z|=21.82 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-11-14T18:25:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0017",
+      "group_id": null,
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.54); Rolling Z-Score unavailable (insufficient historical baseline)"
+    },
+    {
+      "timestamp": "2005-12-01T08:38:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0012",
+      "group_id": "GRP-0008",
+      "severity": "MEDIUM",
+      "description": "unique_templates (mad) Z-score = +4.24 (|z|=4.24 >= 3.0)"
+    },
+    {
+      "timestamp": "2005-12-01T08:47:00+00:00",
+      "event_type": "anomaly",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "incident_id": "INC-0024",
+      "group_id": "GRP-0008",
+      "severity": "LOW",
+      "description": "Isolation Forest model-level multivariate outlier (score=0.51)"
+    },
+    {
+      "timestamp": "2005-12-01T08:47:00+00:00",
+      "event_type": "metric_transition",
+      "dataset_id": "BGL",
+      "service": "kernel",
+      "metric": "log_volume",
+      "previous_value": 2.0,
+      "value": 10.0,
+      "description": "log_volume rose from 2 to 10"
+    }
+  ]
+}

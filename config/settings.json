@@ -7,7 +7,7 @@
   "top_evidence_logs": 3,
   "output_dir": "data/processed",
   "enable_triage_agent": true,
-  "triage_model": "qwen3:4b",
+  "triage_model": "qwen3:8b",
   "reasoning_model": "qwen3:8b",
   "embedding_model": "nomic-embed-text:latest",
   "ollama_base_url": "http://localhost:11434",

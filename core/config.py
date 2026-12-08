@@ -19,7 +19,9 @@ PARSED_PARQUET_DIR = PROCESSED_DIR / "parsed"
 WINDOW_FEATURES_PATH = PROCESSED_DIR / "window_features.parquet"
 BASELINE_PATH = PROCESSED_DIR / "baseline_summary.json"
 ANOMALIES_PATH = PROCESSED_DIR / "anomalies.json"
+CORRELATIONS_PATH = PROCESSED_DIR / "correlations.json"
 ALIASES_PATH = CONFIG_DIR / "service_aliases.json"
+DEPENDENCIES_PATH = CONFIG_DIR / "service_dependencies.json"
 SETTINGS_PATH = CONFIG_DIR / "settings.json"
 
 DEFAULT_SETTINGS: dict[str, Any] = {

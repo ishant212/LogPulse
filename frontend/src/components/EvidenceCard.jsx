@@ -127,12 +127,12 @@ export default function EvidenceCard({
           <p className="text-xs font-mono-tabular text-zinc-200">{incident.trigger_reason}</p>
         </div>
 
-        {/* LangGraph + Qwen3:4b Triage */}
+        {/* LangGraph + Qwen3:8b Triage */}
         <div className="bg-[#09090B] border border-[#27272A] rounded-md p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
               <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-              <span>LangGraph + Qwen3:4b Triage</span>
+              <span>LangGraph + Qwen3:8b Triage</span>
               {triage?.source && (
                 <span className="px-1.5 py-0.5 rounded bg-[#121215] text-sky-300 font-mono-tabular text-[10px] border border-[#27272A]">
                   {triage.source}
@@ -178,7 +178,7 @@ export default function EvidenceCard({
             </div>
           ) : (
             <p className="text-[11px] text-zinc-500">
-              Click &quot;Run Qwen Triage&quot; to generate root-cause analysis and remediation steps via local Ollama (qwen3:4b).
+              Click &quot;Run Qwen Triage&quot; to generate root-cause analysis and remediation steps via local Ollama (qwen3:8b).
             </p>
           )}
         </div>
