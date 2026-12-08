@@ -1,0 +1,112 @@
+{
+  "_note": "Transcribed from the two Bosch hackathon slides (Stretch Goals & Expected Deliverables; Day 2: Build the System's Brain & Advisor). A check passes when the file exists and contains the text, so it proves code is present, not that it works. Items are listed in priority order.",
+  "problem": "Operators face large, mixed-format system logs and find incidents late. The goal is an AI-powered log intelligence solution that detects anomalies, correlates events, predicts failures and recommends actions with clear evidence.",
+  "users": "Site reliability and operations engineers (inferred from the slides and UI; the slides do not name a user).",
+  "workflow": "Raw logs -> parse -> window features -> anomaly detection -> template novelty consensus -> triage -> event correlation -> prediction and recommendations -> dashboard and advisor agent.",
+  "items": [
+    {
+      "id": "prototype", "group": "Deliverable", "title": "Working prototype (Web or Docker)", "owner": "us",
+      "checks": [["app/app.py", "FastAPI("], ["frontend/src/App.jsx", "TABS"], ["docker-compose.yml", "services:"]],
+      "caveats": ["The Docker setup has not been verified on a machine with Docker."],
+      "next_step": "Run 'docker compose up --build' on a machine with Docker and click through all four tabs.",
+      "outcome": "The prototype is proven to start from a clean machine."
+    },
+    {
+      "id": "correlate", "group": "Day 2", "title": "Correlate and enrich events, build an event timeline", "owner": "us",
+      "checks": [["agents/correlation_agent.py", "def run_correlation"], ["app/routes/graph.py", "\"/graph\""], ["run_day1.py", "run_correlation"]],
+      "caveats": ["Service environment, version and dependencies in config/service_dependencies.json are illustrative.", "Anomaly timestamps are per minute, so order within a minute is unknown."],
+      "next_step": "Replace the illustrative entries in config/service_dependencies.json with real deployment metadata.",
+      "outcome": "Correlation confidence and origin service rest on real topology."
+    },
+    {
+      "id": "predict", "group": "Day 2", "title": "Predict incidents and failures; score risk High/Medium/Low", "owner": "teammates (Part 2)",
+      "checks": [["agents/prediction_agent.py", "def run_prediction"]],
+      "caveats": ["agents/forecast.py gives a simple linear-trend breach forecast; it is not the Part 2 prediction agent."],
+      "next_step": "Owned by teammates. Agree with them how predictions.json replaces or feeds /api/forecast.",
+      "outcome": "One source of predictions in the dashboard and advisor."
+    },
+    {
+      "id": "recommend", "group": "Day 2", "title": "Actionable recommendations with confidence, impact and recovery time", "owner": "teammates (Part 2)",
+      "checks": [["agents/prediction_agent.py", "expected_recovery_time_min"]],
+      "caveats": ["Triage already suggests actions and a confidence, without expected recovery time."],
+      "next_step": "Owned by teammates.",
+      "outcome": "Recommendations include recovery time and impact."
+    },
+    {
+      "id": "advisor", "group": "Day 2", "title": "Advisor agent answering natural language queries with evidence", "owner": "us",
+      "checks": [["agents/advisor_agent.py", "def build_advisor_graph"], ["app/routes/advisor.py", "/advisor/chat"], ["frontend/src/pages/Advisor.jsx", "advisorChat"]],
+      "caveats": ["Answers come from a small local model and can be wrong; check the cited sources.", "The logs carry no CPU or memory metrics, so resource questions cannot be answered from data."],
+      "next_step": "Rehearse the demo questions and note any wrong answers.",
+      "outcome": "'Why is X failing?' and 'What should I do?' are answered live."
+    },
+    {
+      "id": "multi_agent", "group": "Deliverable", "title": "Multi-agent implementation (at least 3-5 agents)", "owner": "us",
+      "checks": [["agents/parser.py", "def parse_logs"], ["agents/anomaly_agent.py", "def run_anomaly_detection"], ["agents/correlation_agent.py", "def run_correlation"], ["agents/triage_agent.py", "StateGraph"], ["agents/advisor_agent.py", "StateGraph"]],
+      "caveats": ["Only triage and the advisor use LangGraph; the other agents are plain pipeline stages."],
+      "next_step": "Prepare one slide showing each agent's input and output.",
+      "outcome": "Judges can see what makes each stage an agent."
+    },
+    {
+      "id": "dashboard", "group": "Deliverable", "title": "Dashboard showing events, predictions and risks", "owner": "us",
+      "checks": [["frontend/src/pages/ExplorerBaselines.jsx", "Component Health Matrix"], ["frontend/src/pages/AnomalyEvidence.jsx", "AlertFeed"], ["frontend/src/pages/CausalForecast.jsx", "Risk by service"]],
+      "caveats": ["Predictions shown are linear-trend forecasts until Part 2 arrives.", "The health matrix is computed from the first 1500 loaded log lines only."],
+      "next_step": "Compute the health matrix from /api/overview over all lines.",
+      "outcome": "Service health matches the full dataset."
+    },
+    {
+      "id": "explain", "group": "Deliverable", "title": "Prediction result with explanation (why and what next)", "owner": "us",
+      "checks": [["agents/forecast.py", "\"why\""], ["agents/triage_agent.py", "recommended_actions"]],
+      "caveats": ["Triage can misread domain terms, for example treating log template IDs as error codes."],
+      "next_step": "Tell the triage prompt that E-numbers are template IDs, then re-check a few incidents.",
+      "outcome": "Fewer wrong diagnoses in the demo."
+    },
+    {
+      "id": "presentation", "group": "Deliverable", "title": "Short presentation (5 minutes or less)", "owner": "us",
+      "checks": [["docs/presentation.md", "Slide 1"]],
+      "caveats": ["Only an outline exists in the repository; slides and a timed rehearsal are not verified."],
+      "next_step": "Turn docs/presentation.md into slides and rehearse with a timer.",
+      "outcome": "A demo that fits in five minutes."
+    },
+    {
+      "id": "rca_graph", "group": "Stretch", "title": "Root cause analysis with evidence graph", "owner": "us",
+      "checks": [["agents/correlation_agent.py", "root_service"], ["frontend/src/components/CausalGraph.jsx", "svg"]],
+      "caveats": ["The origin service is a hypothesis from timing and topology, not proof. The loaded BGL sample has no cross-service links."],
+      "next_step": "Demo with the OpenStack dataset.",
+      "outcome": "A visible origin-to-affected path."
+    },
+    {
+      "id": "forecast", "group": "Stretch", "title": "Trend forecasting (time to failure)", "owner": "teammates (Part 2)",
+      "checks": [["agents/forecast.py", "def forecast_metric"]],
+      "caveats": ["It forecasts time until a metric passes its usual limit, not time to failure. A backtest saw 11 of 27 predicted breaches happen."],
+      "next_step": "Owned by teammates as part of prediction.",
+      "outcome": "Better calibrated forecasts."
+    },
+    {
+      "id": "nlq", "group": "Stretch", "title": "Natural language query (\"What's with your logs?\")", "owner": "us",
+      "checks": [["agents/advisor_agent.py", "def _incident_context"], ["frontend/src/pages/Advisor.jsx", "What's with my logs?"]],
+      "caveats": ["Questions are routed by keywords and answered from retrieved context, not by running arbitrary log queries."],
+      "next_step": "Try the questions judges are likely to ask.",
+      "outcome": "Confidence in the live demo."
+    },
+    {
+      "id": "health_ui", "group": "Stretch", "title": "Interactive dashboard with service health and risk", "owner": "us",
+      "checks": [["frontend/src/pages/ExplorerBaselines.jsx", "Component Health Matrix"], ["frontend/src/pages/CausalForecast.jsx", "Risk by service"]],
+      "caveats": [],
+      "next_step": "None required.",
+      "outcome": "Health and risk are both visible."
+    },
+    {
+      "id": "frameworks", "group": "Stretch", "title": "Use of LLM or agentic frameworks", "owner": "us",
+      "checks": [["agents/triage_agent.py", "langgraph"], ["agents/advisor_agent.py", "langgraph"]],
+      "caveats": [],
+      "next_step": "None required.",
+      "outcome": "LangGraph with local Ollama."
+    }
+  ],
+  "known_issues": [
+    "Detection accuracy is low on the labelled BGL sample (see ground-truth evaluation in the live data section).",
+    "The new gradual-drift detector floods results: rerunning the pipeline or uploading the BGL sample gives 779 anomalies from 1382 windows (751 from drift), versus 29 in the committed anomalies.json. Do not rerun or upload before the demo until this is fixed.",
+    "Uploading a log file overwrites the files in data/processed, which are tracked in git.",
+    "frontend/package-lock.json is out of date with package.json."
+  ]
+}

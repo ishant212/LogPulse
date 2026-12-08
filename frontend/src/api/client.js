@@ -4,6 +4,11 @@ export const API_BASE_URL =
     ? `${window.location.protocol}//${window.location.hostname}:8000`
     : "");
 
+const query = (params) =>
+  new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== "" && v != null)
+  ).toString();
+
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, options);
   if (!res.ok) {
@@ -35,6 +40,29 @@ export const api = {
       `/api/anomalies/${encodeURIComponent(incidentId)}/triage?profile=${encodeURIComponent(profile)}`,
       { method: "POST" }
     ),
+  graph: (params) => request(`/api/graph?${query(params)}`),
+  forecast: (params) => request(`/api/forecast?${query(params)}`),
+  advisorStatus: () => request("/api/advisor/status"),
+  advisorChat: async (body, onEvent, signal) => {
+    const res = await fetch(`${API_BASE_URL}/api/advisor/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
+    }
+  },
   uploadLog: async (file) => {
     const formData = new FormData();
     formData.append("file", file);

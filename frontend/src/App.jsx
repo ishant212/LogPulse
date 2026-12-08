@@ -11,13 +11,15 @@ import {
 import { api } from "./api/client";
 import ExplorerBaselines from "./pages/ExplorerBaselines";
 import AnomalyEvidence from "./pages/AnomalyEvidence";
+import CausalForecast from "./pages/CausalForecast";
+import Advisor from "./pages/Advisor";
 import LogUpload from "./components/LogUpload";
 
 const TABS = [
   { id: "explore", label: "Telemetry & Baselines", code: "01", icon: Activity },
   { id: "anomalies", label: "Anomaly & Evidence", code: "02", icon: ShieldAlert },
-  { id: "graph", label: "Causal Graph & Forecast", code: "03", icon: GitFork, badge: "DAY 2" },
-  { id: "advisor", label: "Offline SRE Advisor", code: "04", icon: TerminalSquare, badge: "DAY 2" },
+  { id: "graph", label: "Causal Graph & Forecast", code: "03", icon: GitFork },
+  { id: "advisor", label: "Offline SRE Advisor", code: "04", icon: TerminalSquare },
 ];
 
 export default function App() {
@@ -205,32 +207,9 @@ export default function App() {
           />
         )}
 
-        {activeTab === "graph" && (
-          <div className="bg-[#121215] border border-[#27272A] rounded-lg p-10 text-center space-y-2.5">
-            <GitFork className="w-7 h-7 text-sky-400 mx-auto" />
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Cross-Service Causal Graph & Failure Forecast
-            </h2>
-            <p className="text-xs text-zinc-400 max-w-lg mx-auto leading-relaxed">
-              Scheduled for Day 2: Connects{" "}
-              <span className="font-mono-tabular text-zinc-200">anomalies.json</span> into a directed
-              dependency graph to isolate root-cause origin nodes and forecast time-to-failure.
-            </p>
-          </div>
-        )}
+        {activeTab === "graph" && <CausalForecast mapService={mapService} />}
 
-        {activeTab === "advisor" && (
-          <div className="bg-[#121215] border border-[#27272A] rounded-lg p-10 text-center space-y-2.5">
-            <TerminalSquare className="w-7 h-7 text-emerald-400 mx-auto" />
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Offline Grounded SRE Remediation Advisor
-            </h2>
-            <p className="text-xs text-zinc-400 max-w-lg mx-auto leading-relaxed">
-              Scheduled for Day 2: Local self-contained agent triggered when failure risk exceeds
-              60%, citing immutable log line IDs and runbook recovery commands without external API calls.
-            </p>
-          </div>
-        )}
+        {activeTab === "advisor" && <Advisor />}
       </main>
 
       <LogUpload

@@ -17,7 +17,7 @@ export default function AnomalyTimeline({ baselines, overview, anomalies = [], m
 
   const anomalyMap = {};
   anomalies.forEach((a) => {
-    const key = String(a.timestamp || "").slice(11, 16);
+    const key = String(a.timestamp || "").slice(0, 16);
     if (!anomalyMap[key] || a.anomaly_score > anomalyMap[key].anomaly_score) {
       anomalyMap[key] = a;
     }
@@ -25,7 +25,7 @@ export default function AnomalyTimeline({ baselines, overview, anomalies = [], m
 
   const data = windows.map((w) => {
     const t = String(w.timestamp || "").slice(11, 16);
-    const hit = anomalyMap[t];
+    const hit = anomalyMap[String(w.timestamp || "").slice(0, 16)];
     return {
       time: t,
       errorRate: Number(((w.error_rate || 0) * 100).toFixed(2)),

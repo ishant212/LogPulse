@@ -11,6 +11,7 @@ from typing import Any, Callable, Optional, Sequence
 import pandas as pd
 
 import agents.anomaly_agent as anomaly_module
+from agents.correlation_agent import run_correlation
 from agents.feature_engine import (
     build_model_ready_dataset,
     run_feature_engineering,
@@ -238,6 +239,9 @@ def run_pipeline(
         json.dumps(out_payload, indent=2, default=str),
         encoding="utf-8",
     )
+
+    # 5. Cross-service and temporal correlation
+    run_correlation(raw_anomalies, window_features, output_path=resolved_out / "correlations.json")
 
     # Attach evaluation-only metrics / triage summary when available
     gt_eval = evaluate_ground_truth(window_features, raw_anomalies, window_size=resolved_window)

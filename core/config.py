@@ -49,6 +49,13 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
         loaded = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(loaded, dict):
             settings.update(loaded)
+    for key, variable in (
+        ("triage_model", "LOGPULSE_TRIAGE_MODEL"),
+        ("reasoning_model", "LOGPULSE_REASONING_MODEL"),
+        ("ollama_base_url", "OLLAMA_BASE_URL"),
+    ):
+        if os.getenv(variable):
+            settings[key] = os.environ[variable]
     return settings
 
 CORS_ORIGINS = os.getenv(
