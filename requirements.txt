@@ -2,6 +2,7 @@
 pandas
 numpy
 pyarrow
+duckdb
 scikit-learn
 scipy
 python-dateutil

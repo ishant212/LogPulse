@@ -16,6 +16,7 @@ from agents.feature_engine import (
     run_feature_engineering,
     validate_window_size,
 )
+from agents.novelty_consensus import evaluate_ensemble_consensus
 from agents.parser import parse_logs, save_canonical_parquet
 from agents.triage_agent import run_triage_agent
 from core import config as cfg
@@ -204,6 +205,8 @@ def run_pipeline(
         anom_check = validate_anomalies(raw_anomalies)
         if not anom_check.valid:
             validation_errors.extend(anom_check.errors)
+        # Precompute information-theoretic ensemble consensus once offline
+        raw_anomalies = evaluate_ensemble_consensus(raw_anomalies, clean_logs)
 
     # 4. Agentic incident triage (LangGraph + local Ollama Qwen)
     should_triage = (

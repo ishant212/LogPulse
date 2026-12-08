@@ -15,6 +15,7 @@ CONFIG_DIR = ROOT_DIR / "config"
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
 
 CLEAN_LOGS_PATH = PROCESSED_DIR / "clean_logs.parquet"
+PARSED_PARQUET_DIR = PROCESSED_DIR / "parsed"
 WINDOW_FEATURES_PATH = PROCESSED_DIR / "window_features.parquet"
 BASELINE_PATH = PROCESSED_DIR / "baseline_summary.json"
 ANOMALIES_PATH = PROCESSED_DIR / "anomalies.json"
@@ -31,8 +32,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "output_dir": "data/processed",
     "enable_triage_agent": True,
     "triage_model": os.getenv("LOGPULSE_TRIAGE_MODEL", "qwen3:4b"),
+    "reasoning_model": os.getenv("LOGPULSE_REASONING_MODEL", "qwen3:8b"),
+    "embedding_model": os.getenv("LOGPULSE_EMBEDDING_MODEL", "nomic-embed-text:latest"),
     "ollama_base_url": os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
     "max_triage_incidents": 10,
+    "max_upload_mb": int(os.getenv("LOGPULSE_MAX_UPLOAD_MB", "50")),
 }
 
 
@@ -53,3 +57,5 @@ CORS_ORIGINS = os.getenv(
 PIPELINE_SCRIPT = ROOT_DIR / "run_day1.py"
 PIPELINE_TIMEOUT_S = int(os.getenv("LOGPULSE_PIPELINE_TIMEOUT", "900"))
 USE_MOCK_FALLBACK = os.getenv("LOGPULSE_MOCK", "1") == "1"
+MAX_UPLOAD_BYTES = int(os.getenv("LOGPULSE_MAX_UPLOAD_MB", "50")) * 1024 * 1024
+API_KEY = os.getenv("LOGPULSE_API_KEY", "").strip()

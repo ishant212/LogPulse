@@ -59,6 +59,7 @@ MODEL_ID_COLUMNS: tuple[str, ...] = (
 COMPACT_MODEL_FEATURES: tuple[str, ...] = (
     "log_volume",
     "error_rate",
+    "warning_rate",
     "unique_templates",
     "template_rarity",
     "avg_latency",
@@ -78,6 +79,7 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "error_count",
     "error_rate",
     "warning_count",
+    "warning_rate",
     "unique_templates",
     "template_rarity",
     "avg_latency",
@@ -446,27 +448,24 @@ def compute_template_rarity(
     if reference_df is not None or not causal:
         ref_source = reference_df if reference_df is not None else df
         ds_counts, ds_totals, svc_counts, svc_totals = _build_reference_counts(ref_source)
-        for idx, ds_id, svc, tid in zip(
-            df.index[valid_mask],
-            df.loc[valid_mask, "dataset_id"],
-            df.loc[valid_mask, "service"],
-            df.loc[valid_mask, "template_id"],
-        ):
-            ds_key = str(ds_id)
-            svc_key = (ds_key, str(svc))
-            if svc_totals.get(svc_key, 0) >= min_service_events:
-                result.at[idx] = _smoothed_rarity(
-                    tid, svc_counts[svc_key], svc_totals[svc_key], alpha
-                )
-            elif ds_totals.get(ds_key, 0) > 0:
-                result.at[idx] = _smoothed_rarity(
-                    tid, ds_counts[ds_key], ds_totals[ds_key], alpha
-                )
+        ds_vals = df.loc[valid_mask, "dataset_id"].astype(str)
+        svc_vals = df.loc[valid_mask, "service"].astype(str)
+        tid_vals = df.loc[valid_mask, "template_id"].astype(str)
+        out_vals = [
+            _smoothed_rarity(tid, svc_counts[(ds_k, sv_k)], svc_totals[(ds_k, sv_k)], alpha)
+            if svc_totals.get((ds_k, sv_k), 0) >= min_service_events
+            else (
+                _smoothed_rarity(tid, ds_counts[ds_k], ds_totals[ds_k], alpha)
+                if ds_totals.get(ds_k, 0) > 0
+                else np.nan
+            )
+            for ds_k, sv_k, tid in zip(ds_vals, svc_vals, tid_vals)
+        ]
+        result.loc[valid_mask] = out_vals
         return result
 
     # Causal chronological evaluation: isolated per dataset_id, advancing window-by-window.
-    for ds_id, ds_group in df.groupby("dataset_id", sort=False):
-        ds_key = str(ds_id)
+    for _, ds_group in df.groupby("dataset_id", sort=False):
         prior_ds_counts: Counter[str] = Counter()
         prior_ds_total = 0
         prior_svc_counts: dict[str, Counter[str]] = {}
@@ -477,49 +476,38 @@ def compute_template_rarity(
             if win_valid.empty:
                 continue
 
+            svcs_arr = win_valid["service"].astype(str).tolist()
+            tids_arr = win_valid["template_id"].astype(str).tolist()
+
             if prior_ds_total == 0:
-                # Cold-start first window: use current window only (no future leakage).
-                init_ds_counts = Counter(str(t) for t in win_valid["template_id"])
-                init_ds_total = len(win_valid)
+                init_ds_counts = Counter(tids_arr)
+                init_ds_total = len(tids_arr)
                 init_svc_counts: dict[str, Counter[str]] = {}
                 init_svc_totals: dict[str, int] = {}
-                for svc, tid in zip(win_valid["service"], win_valid["template_id"]):
-                    s_str = str(svc)
-                    init_svc_counts.setdefault(s_str, Counter())[str(tid)] += 1
+                for s_str, t_str in zip(svcs_arr, tids_arr):
+                    init_svc_counts.setdefault(s_str, Counter())[t_str] += 1
                     init_svc_totals[s_str] = init_svc_totals.get(s_str, 0) + 1
 
-                for idx, svc, tid in zip(
-                    win_valid.index, win_valid["service"], win_valid["template_id"]
-                ):
-                    s_str = str(svc)
-                    if init_svc_totals.get(s_str, 0) >= min_service_events:
-                        result.at[idx] = _smoothed_rarity(
-                            tid, init_svc_counts[s_str], init_svc_totals[s_str], alpha
-                        )
-                    else:
-                        result.at[idx] = _smoothed_rarity(
-                            tid, init_ds_counts, init_ds_total, alpha
-                        )
+                scored = [
+                    _smoothed_rarity(t_str, init_svc_counts[s_str], init_svc_totals[s_str], alpha)
+                    if init_svc_totals.get(s_str, 0) >= min_service_events
+                    else _smoothed_rarity(t_str, init_ds_counts, init_ds_total, alpha)
+                    for s_str, t_str in zip(svcs_arr, tids_arr)
+                ]
             else:
-                for idx, svc, tid in zip(
-                    win_valid.index, win_valid["service"], win_valid["template_id"]
-                ):
-                    s_str = str(svc)
-                    if prior_svc_totals.get(s_str, 0) >= min_service_events:
-                        result.at[idx] = _smoothed_rarity(
-                            tid, prior_svc_counts[s_str], prior_svc_totals[s_str], alpha
-                        )
-                    else:
-                        result.at[idx] = _smoothed_rarity(
-                            tid, prior_ds_counts, prior_ds_total, alpha
-                        )
+                scored = [
+                    _smoothed_rarity(t_str, prior_svc_counts[s_str], prior_svc_totals[s_str], alpha)
+                    if prior_svc_totals.get(s_str, 0) >= min_service_events
+                    else _smoothed_rarity(t_str, prior_ds_counts, prior_ds_total, alpha)
+                    for s_str, t_str in zip(svcs_arr, tids_arr)
+                ]
+
+            result.loc[win_valid.index] = scored
 
             # Update prior counts after scoring this window.
-            for svc, tid in zip(win_valid["service"], win_valid["template_id"]):
-                s_str = str(svc)
-                t_str = str(tid)
-                prior_ds_counts[t_str] += 1
-                prior_ds_total += 1
+            prior_ds_counts.update(tids_arr)
+            prior_ds_total += len(tids_arr)
+            for s_str, t_str in zip(svcs_arr, tids_arr):
                 prior_svc_counts.setdefault(s_str, Counter())[t_str] += 1
                 prior_svc_totals[s_str] = prior_svc_totals.get(s_str, 0) + 1
 
@@ -541,6 +529,7 @@ def _empty_window_features_dataframe() -> pd.DataFrame:
         "error_count": "float64",
         "error_rate": "float64",
         "warning_count": "float64",
+        "warning_rate": "float64",
         "unique_templates": "float64",
         "template_rarity": "float64",
         "avg_latency": "float64",
@@ -583,10 +572,12 @@ def _aggregate_single_window(group: pd.DataFrame) -> dict[str, Any]:
         err_cnt = float(valid_levels.isin(ERROR_LEVELS).sum())
         warn_cnt = float(valid_levels.isin(WARN_LEVELS).sum())
         err_rate = float(err_cnt / n_valid_levels)
+        warn_rate = float(warn_cnt / n_valid_levels)
     else:
         err_cnt = np.nan
         warn_cnt = np.nan
         err_rate = np.nan
+        warn_rate = np.nan
 
     # Template metrics
     valid_templates = group["template_id"].dropna()
@@ -643,6 +634,7 @@ def _aggregate_single_window(group: pd.DataFrame) -> dict[str, Any]:
         "error_count": err_cnt,
         "error_rate": err_rate,
         "warning_count": warn_cnt,
+        "warning_rate": warn_rate,
         "unique_templates": unique_templates,
         "template_rarity": template_rarity,
         "avg_latency": avg_latency,
@@ -664,7 +656,7 @@ def _compute_window_features_from_prepared(
     causal_rarity: bool = True,
     reference_df: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
-    """Compute window features from an already-prepared canonical events DataFrame."""
+    """Compute window features from an already-prepared canonical events DataFrame (vectorized)."""
     if prepared.empty:
         return _empty_window_features_dataframe()
 
@@ -684,30 +676,67 @@ def _compute_window_features_from_prepared(
         reference_df=prep_ref,
     )
 
-    rows: list[dict[str, Any]] = []
-    grouped = work.groupby(["dataset_id", "service", "window_start"], sort=True)
-    for (ds_id, svc, win_start), group in grouped:
-        win_start_ts = pd.Timestamp(win_start)
-        if win_start_ts.tzinfo is None:
-            win_start_ts = win_start_ts.tz_localize("UTC")
-        win_end_ts = win_start_ts + offset
+    # Vectorized indicator columns
+    work["_valid_lvl"] = work["level"].notna().astype("int64")
+    work["_is_err"] = work["level"].isin(ERROR_LEVELS).astype("int64")
+    work["_is_warn"] = work["level"].isin(WARN_LEVELS).astype("int64")
+    work["_valid_http"] = work["http_status"].notna().astype("int64")
+    work["_http_5xx"] = ((work["http_status"] >= 500) & (work["http_status"] <= 599)).fillna(False).astype("int64")
+    work["_http_fail"] = ((work["http_status"] >= 400) & (work["http_status"] <= 599)).fillna(False).astype("int64")
+    work["_valid_lbl"] = work["label"].notna().astype("int64")
+    work["_anom_lbl"] = (work["label"] == 1.0).fillna(False).astype("int64")
 
-        row = {
-            "dataset_id": str(ds_id),
-            "window_start": win_start_ts,
-            "window_end": win_end_ts,
-            "service": str(svc),
-        }
-        row.update(_aggregate_single_window(group))
-        rows.append(row)
+    key_cols = ["dataset_id", "service", "window_start"]
+    grouped = work.groupby(key_cols, sort=True, observed=True)
 
-    out = pd.DataFrame(rows, columns=list(ALL_WINDOW_COLUMNS))
+    agg = grouped.agg(
+        log_volume=("timestamp", "size"),
+        _n_lvl=("_valid_lvl", "sum"),
+        _n_err=("_is_err", "sum"),
+        _n_warn=("_is_warn", "sum"),
+        unique_templates=("template_id", "nunique"),
+        template_rarity=("_event_rarity", "mean"),
+        avg_latency=("latency", "mean"),
+        max_latency=("latency", "max"),
+        p95_latency=("latency", lambda s: float(s.dropna().quantile(0.95)) if s.notna().any() else np.nan),
+        _n_http=("_valid_http", "sum"),
+        _n_5xx=("_http_5xx", "sum"),
+        _n_http_fail=("_http_fail", "sum"),
+        _n_lbl=("_valid_lbl", "sum"),
+        _n_anom=("_anom_lbl", "sum"),
+        host_count=("host", "nunique"),
+        component_count=("component", "nunique"),
+        primary_host=("host", _first_mode),
+        primary_component=("component", _first_mode),
+    ).reset_index()
+
+    has_lvl = agg["_n_lvl"] > 0
+    agg["error_count"] = np.where(has_lvl, agg["_n_err"].astype("float64"), np.nan)
+    agg["warning_count"] = np.where(has_lvl, agg["_n_warn"].astype("float64"), np.nan)
+    agg["error_rate"] = np.where(has_lvl, agg["_n_err"] / agg["_n_lvl"].where(has_lvl, 1), np.nan)
+    agg["warning_rate"] = np.where(has_lvl, agg["_n_warn"] / agg["_n_lvl"].where(has_lvl, 1), np.nan)
+
+    has_tpl = agg["unique_templates"] > 0
+    agg["unique_templates"] = np.where(has_tpl, agg["unique_templates"].astype("float64"), np.nan)
+
+    has_http = agg["_n_http"] > 0
+    agg["http_5xx_count"] = np.where(has_http, agg["_n_5xx"].astype("float64"), np.nan)
+    agg["http_failure_rate"] = np.where(
+        has_http, agg["_n_http_fail"] / agg["_n_http"].where(has_http, 1), np.nan
+    )
+
+    has_lbl = agg["_n_lbl"] > 0
+    agg["anomaly_event_count"] = np.where(has_lbl, agg["_n_anom"].astype("float64"), np.nan)
+    agg["label"] = np.where(has_lbl, np.where(agg["_n_anom"] > 0, 1.0, 0.0), np.nan)
+
+    agg["window_start"] = pd.to_datetime(agg["window_start"], utc=True)
+    agg["window_end"] = agg["window_start"] + offset
+
+    out = agg[list(ALL_WINDOW_COLUMNS)].copy()
     out["dataset_id"] = out["dataset_id"].astype("string")
     out["service"] = out["service"].astype("string")
     out["primary_host"] = out["primary_host"].astype("string")
     out["primary_component"] = out["primary_component"].astype("string")
-    out["window_start"] = pd.to_datetime(out["window_start"], utc=True)
-    out["window_end"] = pd.to_datetime(out["window_end"], utc=True)
     out = out.sort_values(
         by=["dataset_id", "window_start", "service"], kind="mergesort"
     ).reset_index(drop=True)

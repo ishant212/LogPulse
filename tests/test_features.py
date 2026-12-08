@@ -771,6 +771,7 @@ def test_build_model_ready_dataset_contract(tmp_path: Path) -> None:
     assert loaded_summary["dataset_feature_availability"]["DS_WithLatency"] == [
         "log_volume",
         "error_rate",
+        "warning_rate",
         "unique_templates",
         "template_rarity",
         "avg_latency",
@@ -778,6 +779,7 @@ def test_build_model_ready_dataset_contract(tmp_path: Path) -> None:
     assert loaded_summary["dataset_feature_availability"]["DS_NoLatency"] == [
         "log_volume",
         "error_rate",
+        "warning_rate",
         "unique_templates",
         "template_rarity",
     ]

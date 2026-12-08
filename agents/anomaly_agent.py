@@ -25,6 +25,7 @@ directly to top-K raw log evidence lines from the canonical log dataset.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import math
@@ -128,6 +129,7 @@ NON_VOLUME_QUALITY_METRICS: frozenset[str] = frozenset(
         "error_rate",
         "error_count",
         "warning_count",
+        "warning_rate",
         "template_rarity",
         "rare_template_count",
         "avg_latency",
@@ -135,6 +137,18 @@ NON_VOLUME_QUALITY_METRICS: frozenset[str] = frozenset(
         "max_latency",
         "p95_latency",
         "http_5xx_count",
+        "http_failure_rate",
+    }
+)
+
+DRIFT_CANDIDATE_METRICS: frozenset[str] = frozenset(
+    {
+        "error_rate",
+        "warning_rate",
+        "template_rarity",
+        "avg_latency",
+        "p95_latency",
+        "max_latency",
         "http_failure_rate",
     }
 )
@@ -646,6 +660,148 @@ def calculate_rolling_zscore(
     return work
 
 
+def calculate_gradual_drift(
+    df: pd.DataFrame,
+    features: Optional[Sequence[str]] = None,
+    *,
+    ewma_span: int = 4,
+    cusum_k: float = 0.75,
+    cusum_h: float = 5.0,
+    slope_window: int = 5,
+    min_baseline_windows: int = 8,
+    min_r2: float = 0.75,
+    metric_directions: Optional[Mapping[str, Literal["high", "low", "both"]]] = None,
+) -> pd.DataFrame:
+    """Layer 1b: Causal gradual-drift detection (EWMA + one-sided CUSUM + OLS slope).
+
+    Catches slow-burn degradations (memory leaks, creeping latency, rising warning
+    rates) that chase a short rolling mean and never cross a single-window Z >= 3.0.
+    """
+    work = _normalize_features_df(df) if not df.empty else df.copy()
+    work["drift_flag"] = False
+    work["drift_score"] = 0.0
+    work["drift_triggers"] = [[] for _ in range(len(work))]
+    work["drift_metrics"] = [[] for _ in range(len(work))]
+
+    if work.empty:
+        return work
+
+    directions = {**DEFAULT_METRIC_DIRECTIONS, **(metric_directions or {})}
+    if features is None:
+        candidate_feats = [f for f in select_features(work)["features_used"] if f in DRIFT_CANDIDATE_METRICS]
+    else:
+        candidate_feats = [f for f in features if f in work.columns and f in DRIFT_CANDIDATE_METRICS]
+
+    if not candidate_feats:
+        return work
+
+    for (_ds_id, _svc), svc_grp in work.groupby(["dataset_id", "service"], sort=False):
+        ordered = svc_grp.sort_values("window_start", kind="mergesort")
+        orig_indices = ordered.index
+        n = len(ordered)
+        if n < min_baseline_windows + 2:
+            continue
+
+        svc_flags = np.zeros(n, dtype=bool)
+        svc_scores = np.zeros(n, dtype="float64")
+        svc_triggers: list[list[str]] = [[] for _ in range(n)]
+        svc_metrics: list[list[str]] = [[] for _ in range(n)]
+
+        for feat in candidate_feats:
+            arr = pd.to_numeric(ordered[feat], errors="coerce").to_numpy(dtype="float64")
+            direction = directions.get(feat, "high")
+            cusum = 0.0
+            valid_history: list[float] = []
+            normal_history: list[float] = []
+            alpha = 2.0 / (ewma_span + 1.0)
+            ewma_val: Optional[float] = None
+            is_rate = "rate" in feat
+
+            for i in range(n):
+                val = arr[i]
+                if not np.isfinite(val):
+                    continue
+
+                if len(normal_history) < min_baseline_windows:
+                    valid_history.append(float(val))
+                    normal_history.append(float(val))
+                    ewma_val = float(val) if ewma_val is None else (alpha * float(val) + (1.0 - alpha) * ewma_val)
+                    continue
+
+                # Use unflagged history excluding the most recent ewma_span points so slow ramps don't pollute baseline
+                if len(normal_history) >= min_baseline_windows + ewma_span:
+                    base_slice = normal_history[:-ewma_span][-30:]
+                else:
+                    base_slice = normal_history[-30:]
+                base_arr = np.asarray(base_slice, dtype="float64")
+                base_center = float(np.median(base_arr))
+                mad = float(np.median(np.abs(base_arr - base_center)))
+                std_base = float(np.std(base_arr, ddof=0))
+                min_floor = 0.02 if is_rate else max(0.05 * max(abs(base_center), 1.0), 1e-4)
+                base_scale = max(1.4826 * mad, std_base, min_floor)
+
+                raw_z = (float(val) - base_center) / base_scale
+                dir_z = _directional_z_value(raw_z, direction)
+                ewma_val = alpha * float(val) + (1.0 - alpha) * (ewma_val if ewma_val is not None else float(val))
+                ewma_z = _directional_z_value((ewma_val - base_center) / base_scale, direction)
+
+                # One-sided CUSUM accumulation for sustained moderate shifts, with faster decay on recovery
+                if dir_z <= 0.25:
+                    cusum = max(0.0, cusum - 1.0)
+                else:
+                    cusum = min(cusum_h * 2.0, max(0.0, cusum + (dir_z - cusum_k)))
+
+                min_delta = 0.025 if is_rate else max(0.10 * max(abs(base_center), 1.0), 1e-4)
+                ewma_shift_ok = ewma_z >= 1.5 and abs(ewma_val - base_center) >= min_delta
+
+                # Trailing OLS slope + R^2 over recent valid values
+                recent = valid_history[-(slope_window - 1) :] + [float(val)]
+                slope_hit = False
+                slope_val = 0.0
+                r2_val = 0.0
+                if len(recent) >= slope_window:
+                    x = np.arange(len(recent), dtype="float64")
+                    y = np.asarray(recent, dtype="float64")
+                    x_c = x - x.mean()
+                    y_c = y - y.mean()
+                    denom = float(np.dot(x_c, x_c))
+                    if denom > 0:
+                        slope_val = float(np.dot(x_c, y_c) / denom)
+                        ss_tot = float(np.dot(y_c, y_c))
+                        y_hat = y.mean() + slope_val * x_c
+                        ss_res = float(np.sum((y - y_hat) ** 2))
+                        r2_val = 1.0 - (ss_res / ss_tot) if ss_tot > 1e-12 else 0.0
+                        pos_dir = (slope_val > 0) if direction != "low" else (slope_val < 0)
+                        if pos_dir and r2_val >= min_r2 and ewma_shift_ok:
+                            slope_hit = True
+
+                cusum_hit = cusum >= cusum_h and dir_z >= 1.25 and ewma_shift_ok
+                if cusum_hit or slope_hit:
+                    svc_flags[i] = True
+                    svc_metrics[i].append(feat)
+                    local_score = min(0.92, max(0.45, 0.35 + 0.10 * min(cusum, 6.0) + 0.20 * r2_val))
+                    if local_score > svc_scores[i]:
+                        svc_scores[i] = local_score
+                    parts: list[str] = []
+                    if cusum_hit:
+                        parts.append(f"CUSUM={cusum:.2f} (shift={dir_z:+.2f}s)")
+                    if slope_hit:
+                        parts.append(f"slope={slope_val:+.3f}/win (R2={r2_val:.2f})")
+                    svc_triggers[i].append(f"Gradual drift on {feat}: {', '.join(parts)}")
+                else:
+                    normal_history.append(float(val))
+
+                valid_history.append(float(val))
+
+        work.loc[orig_indices, "drift_flag"] = svc_flags
+        work.loc[orig_indices, "drift_score"] = np.round(svc_scores, 4)
+        for pos, idx in enumerate(orig_indices):
+            work.at[idx, "drift_triggers"] = svc_triggers[pos]
+            work.at[idx, "drift_metrics"] = svc_metrics[pos]
+
+    return work
+
+
 def run_rolling_zscore_from_prepared(
     prepared_path: str | Path = "outputs/training_prepared_features.parquet",
     config_path: str | Path = "outputs/training_feature_config.json",
@@ -905,6 +1061,14 @@ def run_isolation_forest(
     return work, dataset_profiles
 
 
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def save_isolation_forest_bundle(
     bundle: dict[str, Any],
     artifact_path: str | Path,
@@ -916,11 +1080,24 @@ def save_isolation_forest_bundle(
     return out
 
 
-def load_isolation_forest_bundle(artifact_path: str | Path) -> dict[str, Any]:
-    """Load a persisted Isolation Forest model bundle from disk."""
-    path = Path(artifact_path)
+def load_isolation_forest_bundle(
+    artifact_path: str | Path,
+    *,
+    allowed_dir: Optional[str | Path] = None,
+    expected_sha256: Optional[str] = None,
+) -> dict[str, Any]:
+    """Load a persisted Isolation Forest model bundle with path & SHA-256 verification."""
+    path = Path(artifact_path).resolve()
+    if allowed_dir is not None:
+        base = Path(allowed_dir).resolve()
+        if not path.is_relative_to(base):
+            raise ValueError(f"Refusing to load model outside allowed directory {base}: {path}")
     if not path.exists():
         raise FileNotFoundError(f"Model artifact not found: {path}")
+    if expected_sha256 is not None:
+        actual = _file_sha256(path)
+        if actual != expected_sha256:
+            raise ValueError(f"Model integrity check failed for {path}: sha256 mismatch")
     bundle = joblib.load(path)
     if not isinstance(bundle, dict) or "pipeline" not in bundle or "features" not in bundle:
         raise ValueError(f"Invalid model bundle structure in {path}")
@@ -1070,11 +1247,13 @@ def train_and_evaluate_isolation_forest_from_prepared(
             "trained_at": datetime.now(timezone.utc).isoformat(),
         }
         save_isolation_forest_bundle(bundle, artifact_path)
+        artifact_sha256 = _file_sha256(artifact_path)
         trained_models.append(ds_key)
 
         registry_datasets[ds_key] = {
             "status": "trained",
             "artifact_path": str(artifact_path).replace("\\", "/"),
+            "sha256": artifact_sha256,
             "feature_profile": profile_name,
             "selected_features": ds_features,
             "training_strategy": train_strategy,
@@ -1284,6 +1463,8 @@ def combine_detection_results(
             if_stat = "evaluated" if (if_raw_check is not None and np.isfinite(if_raw_check)) else "model_excluded"
 
         z_flag = bool(row.get("rolling_z_flag", False)) if z_has_base else False
+        drift_flag = bool(row.get("drift_flag", False))
+        drift_score = float(row.get("drift_score", 0.0) or 0.0)
         if_flag = bool(row.get("if_flag", False)) if if_stat == "evaluated" else False
 
         raw_z_max = row.get("rolling_z_max", np.nan)
@@ -1293,7 +1474,7 @@ def combine_detection_results(
         is_benign_burst = bool(row.get("benign_volume_burst", False))
 
         # Suppress Isolation Forest flag if window was identified as a benign volume-only burst
-        if suppress_benign_volume_bursts and is_benign_burst and not z_flag and if_flag:
+        if suppress_benign_volume_bursts and is_benign_burst and not z_flag and not drift_flag and if_flag:
             z_vol = row.get("z_score_log_volume", np.nan)
             other_non_vol_high = any(
                 np.isfinite(row.get(f"z_score_{f}", np.nan))
@@ -1311,36 +1492,50 @@ def combine_detection_results(
 
         triggered: list[str] = []
         stat_feats = list(row.get("rolling_z_metrics") or []) if z_flag else []
+        if drift_flag:
+            for df_m in (row.get("drift_metrics") or []):
+                if df_m not in stat_feats:
+                    stat_feats.append(df_m)
         reasons: list[str] = list(row.get("rolling_z_triggers") or []) if z_flag else []
+        if drift_flag:
+            reasons.extend(list(row.get("drift_triggers") or []))
         mv_note: Optional[str] = None
 
-        if z_flag and if_flag:
+        if (z_flag or drift_flag) and if_flag:
             det_type = "COMBINED_ANOMALY"
-            triggered = ["rolling_zscore", "isolation_forest"]
+            triggered = (["rolling_zscore"] if z_flag else []) + (["gradual_drift"] if drift_flag else []) + ["isolation_forest"]
             mv_note = "Model-level multivariate outlier across profile features (no individual feature attribution claimed by Isolation Forest)"
             reasons.append(f"Isolation Forest model-level multivariate outlier (score={if_score:.2f})")
-            score = round(min(1.0, 0.50 * z_norm + 0.50 * if_score + 0.10), 4)
+            base_stat = max(z_norm if z_flag else 0.0, drift_score if drift_flag else 0.0)
+            score = round(min(1.0, 0.50 * base_stat + 0.50 * if_score + 0.10), 4)
             err_val = row.get("error_rate", np.nan)
             is_critical = (
-                z_max >= rules["combined_critical_z"] and if_score >= rules["combined_critical_if"]
-            ) or (
-                np.isfinite(err_val)
-                and float(err_val) >= rules["combined_critical_error_rate"]
-                and z_max >= rules["combined_critical_error_z"]
+                (z_flag and z_max >= rules["combined_critical_z"] and if_score >= rules["combined_critical_if"])
+                or (
+                    np.isfinite(err_val)
+                    and float(err_val) >= rules["combined_critical_error_rate"]
+                    and z_max >= rules["combined_critical_error_z"]
+                )
             )
             severity = "CRITICAL" if is_critical else "HIGH"
             flagged = True
         elif z_flag:
             det_type = "STATISTICAL_ANOMALY"
-            triggered = ["rolling_zscore"]
+            triggered = ["rolling_zscore"] + (["gradual_drift"] if drift_flag else [])
             if if_stat != "evaluated":
                 reasons.append(f"Isolation Forest unavailable ({if_stat})")
             score = (
-                round(min(0.95, max(0.45, 0.70 * z_norm + 0.30 * if_for_rank)), 4)
+                round(min(0.95, max(0.45, 0.70 * max(z_norm, drift_score) + 0.30 * if_for_rank)), 4)
                 if np.isfinite(if_score)
-                else round(min(0.95, max(0.45, z_norm)), 4)
+                else round(min(0.95, max(0.45, max(z_norm, drift_score))), 4)
             )
             severity = "HIGH" if z_max >= rules["stat_high_z"] else "MEDIUM"
+            flagged = True
+        elif drift_flag:
+            det_type = "DRIFT_ANOMALY"
+            triggered = ["gradual_drift"]
+            score = round(min(0.92, max(0.45, drift_score)), 4)
+            severity = "HIGH" if drift_score >= 0.75 else "MEDIUM"
             flagged = True
         elif if_flag:
             det_type = "MULTIVARIATE_ANOMALY"
@@ -1440,7 +1635,11 @@ def run_combined_detection_from_saved(
         features_by_dataset[ds_key] = list(ds_cfg.get(ds_key, {}).get("selected_features") or [])
         reg_entry = reg_datasets.get(ds_key, {})
         if reg_entry.get("status") == "trained" and reg_entry.get("artifact_path"):
-            bundle = load_isolation_forest_bundle(reg_entry["artifact_path"])
+            bundle = load_isolation_forest_bundle(
+                reg_entry["artifact_path"],
+                allowed_dir=Path(registry_path).parent,
+                expected_sha256=reg_entry.get("sha256"),
+            )
             scored_ds = predict_with_isolation_forest_bundle(ds_grp, bundle)
             scored_ds["if_status"] = "evaluated"
         else:
@@ -2050,6 +2249,7 @@ def generate_anomaly_report(
     by_detection_type: dict[str, int] = {}
     by_dataset: dict[str, int] = {}
 
+    ev_index = build_evidence_index(logs_df) if not flagged.empty and not logs_df.empty else {}
     for seq_idx, (_, row) in enumerate(flagged.iterrows(), start=1):
         ds_id = str(row.get("dataset_id", "default"))
         ds_feats = dataset_profiles.get(ds_id, {}).get("features_used", features_union)
@@ -2077,7 +2277,7 @@ def generate_anomaly_report(
         sev_tag = str(row["severity_tag"])
         det_type = str(row["detection_type"])
 
-        evidence = extract_evidence(row, logs_df, top_k=top_k_evidence)
+        evidence = extract_evidence(row, logs_df, top_k=top_k_evidence, evidence_index=ev_index)
 
         record: dict[str, Any] = {
             "incident_id": f"INC-{seq_idx:04d}",
@@ -2288,6 +2488,7 @@ def generate_final_anomalies_json_from_saved(
     with_evidence_count = 0
     total_evidence_lines = 0
 
+    ev_index = build_evidence_index(logs_df) if not flagged.empty and not logs_df.empty else {}
     for seq_idx, (_, row) in enumerate(flagged.iterrows(), start=1):
         ds_id = str(row["dataset_id"])
         service = str(row["service"])
@@ -2462,17 +2663,23 @@ def run_anomaly_detection(
                 seen.add(f)
                 all_selected.append(f)
 
-    # Layer 1: Rolling Z-Score per dataset using only that dataset's available features
+    # Layer 1a: Rolling Z-Score + Layer 1b: Gradual Drift per dataset
     z_frames: list[pd.DataFrame] = []
     for ds_id, ds_grp in features_clean.groupby("dataset_id", sort=True):
+        ds_feats = per_ds_features.get(str(ds_id), [])
         ds_z = calculate_rolling_zscore(
             ds_grp,
-            per_ds_features.get(str(ds_id), []),
+            ds_feats,
             rolling_window=rolling_window,
             z_threshold=z_threshold,
             min_periods=min_periods,
             metric_directions=metric_directions,
             suppress_benign_volume_bursts=suppress_benign_volume_bursts,
+        )
+        ds_z = calculate_gradual_drift(
+            ds_z,
+            ds_feats,
+            metric_directions=metric_directions,
         )
         z_frames.append(ds_z)
 

@@ -21,6 +21,8 @@ frontend/.env.local
 loghub-master/
 data/raw/*
 !data/raw/.gitkeep
+data/processed/json/
+data/processed/all_datasets_clean.json
 
 
 outputs/*

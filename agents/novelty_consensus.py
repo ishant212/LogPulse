@@ -1,12 +1,53 @@
 """Milestone 2 Backend: Information-Theoretic Template Novelty & Ensemble Consensus Engine."""
 from __future__ import annotations
 
+from collections import Counter
 import json
 import math
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+
+def _score_window_from_counts(
+    win_tids: list[str],
+    total_counts: Counter[str],
+    total_events: int,
+    vocab_size: int,
+) -> dict[str, Any]:
+    """Compute Shannon Information Content (-log2 P) for a window using O(|win|) subtraction."""
+    if not win_tids:
+        return {
+            "novelty_score": 0.0,
+            "mean_surprise_bits": 0.0,
+            "max_surprise_bits": 0.0,
+            "unseen_templates": [],
+        }
+
+    win_counts = Counter(win_tids)
+    total_base = max(1, total_events - len(win_tids))
+    max_possible_bits = -math.log2(0.5 / (total_base + 0.5 * vocab_size))
+
+    bits: list[float] = []
+    unseen: set[str] = set()
+    for tid in win_tids:
+        base_cnt = max(0, total_counts.get(tid, 0) - win_counts.get(tid, 0))
+        if base_cnt == 0:
+            unseen.add(tid)
+        prob = (float(base_cnt) + 0.5) / (total_base + 0.5 * vocab_size)
+        bits.append(-math.log2(prob))
+
+    mean_bits = float(np.mean(bits))
+    max_bits = float(np.max(bits))
+    novelty_score = round(min(1.0, max_bits / max(max_possible_bits, 1.0)), 3)
+
+    return {
+        "novelty_score": novelty_score,
+        "mean_surprise_bits": round(mean_bits, 2),
+        "max_surprise_bits": round(max_bits, 2),
+        "unseen_templates": sorted(unseen),
+    }
 
 
 def compute_window_novelty(
@@ -24,56 +65,67 @@ def compute_window_novelty(
         }
 
     ts = pd.to_datetime(logs["timestamp"], utc=True, errors="coerce")
-    baseline = logs[(ts < window_start) | (ts > window_end)]
-    in_win = logs[(ts >= window_start) & (ts <= window_end)]
-
-    if in_win.empty:
-        return {
-            "novelty_score": 0.0,
-            "mean_surprise_bits": 0.0,
-            "max_surprise_bits": 0.0,
-            "unseen_templates": [],
-        }
-
-    base_counts = baseline["template_id"].value_counts()
-    total_base = max(1, int(base_counts.sum()))
-    vocab_size = max(1, int(logs["template_id"].nunique()))
-
-    def surprise_bits(tid: str) -> float:
-        prob = (float(base_counts.get(tid, 0)) + 0.5) / (total_base + 0.5 * vocab_size)
-        return -math.log2(prob)
-
-    win_tids = in_win["template_id"].astype(str).tolist()
-    bits = [surprise_bits(t) for t in win_tids]
-    max_possible_bits = -math.log2(0.5 / (total_base + 0.5 * vocab_size))
-
-    mean_bits = float(np.mean(bits))
-    max_bits = float(np.max(bits))
-    novelty_score = round(min(1.0, max_bits / max(max_possible_bits, 1.0)), 3)
-
-    unseen = sorted(list({tid for tid in win_tids if int(base_counts.get(tid, 0)) == 0}))
-
-    return {
-        "novelty_score": novelty_score,
-        "mean_surprise_bits": round(mean_bits, 2),
-        "max_surprise_bits": round(max_bits, 2),
-        "unseen_templates": unseen,
-    }
+    valid = logs.loc[ts.notna(), ["template_id"]].copy()
+    valid_ts = ts.loc[ts.notna()]
+    in_mask = (valid_ts >= window_start) & (valid_ts <= window_end)
+    win_tids = valid.loc[in_mask, "template_id"].astype(str).tolist()
+    total_counts = Counter(valid["template_id"].astype(str).tolist())
+    vocab_size = max(1, len(total_counts))
+    return _score_window_from_counts(win_tids, total_counts, len(valid), vocab_size)
 
 
 def evaluate_ensemble_consensus(
     anomalies: list[dict[str, Any]],
     logs: pd.DataFrame,
     window_seconds: int = 60,
+    *,
+    force: bool = False,
 ) -> list[dict[str, Any]]:
-    """Combine Member 3's metric anomaly score with Template Novelty for ensemble consensus."""
-    results = []
+    """Combine anomaly score with Template Novelty in O(N log N + A log N) time."""
+    if not anomalies:
+        return []
+
+    # Fast path when all records already carry precomputed ensemble metadata
+    if not force and all(isinstance(inc.get("ensemble"), dict) for inc in anomalies):
+        return [dict(inc) for inc in anomalies]
+
+    has_logs = not logs.empty and "template_id" in logs.columns and "timestamp" in logs.columns
+    ts_ns = np.empty(0, dtype="int64")
+    tids_sorted: list[str] = []
+    total_counts: Counter[str] = Counter()
+    total_events = 0
+    vocab_size = 1
+
+    if has_logs:
+        ts = pd.to_datetime(logs["timestamp"], utc=True, errors="coerce")
+        valid_mask = ts.notna() & logs["template_id"].notna()
+        if valid_mask.any():
+            ts_valid = pd.DatetimeIndex(ts[valid_mask]).as_unit("ns").asi8
+            order = np.argsort(ts_valid, kind="mergesort")
+            ts_ns = ts_valid[order]
+            tids_arr = logs.loc[valid_mask, "template_id"].astype(str).to_numpy()
+            tids_sorted = tids_arr[order].tolist()
+            total_counts = Counter(tids_sorted)
+            total_events = len(tids_sorted)
+            vocab_size = max(1, len(total_counts))
+
+    win_ns = int(pd.Timedelta(seconds=window_seconds).value)
+    results: list[dict[str, Any]] = []
+
     for inc in anomalies:
+        if not force and isinstance(inc.get("ensemble"), dict):
+            results.append(dict(inc))
+            continue
+
         item = dict(inc)
         ts_start = pd.to_datetime(item.get("timestamp"), utc=True, errors="coerce")
-        if pd.notna(ts_start):
-            nov = compute_window_novelty(
-                logs, ts_start, ts_start + pd.Timedelta(seconds=window_seconds)
+        if total_events > 0 and pd.notna(ts_start):
+            start_ns = int(pd.Timestamp(ts_start).as_unit("ns").value)
+            end_ns = start_ns + win_ns
+            left = int(np.searchsorted(ts_ns, start_ns, side="left"))
+            right = int(np.searchsorted(ts_ns, end_ns, side="right"))
+            nov = _score_window_from_counts(
+                tids_sorted[left:right], total_counts, total_events, vocab_size
             )
         else:
             nov = {
@@ -85,8 +137,6 @@ def evaluate_ensemble_consensus(
 
         m3_score = float(item.get("anomaly_score", 0.0))
         nov_score = float(nov["novelty_score"])
-
-        # Weighted Ensemble Score (65% Member 3 IForest/Z-Score + 35% Information-Theoretic Novelty)
         ensemble_score = round(0.65 * m3_score + 0.35 * nov_score, 3)
 
         if m3_score >= 0.70 and nov_score >= 0.65:
@@ -120,11 +170,3 @@ def evaluate_ensemble_consensus(
         results.append(item)
 
     return results
-
-
-if __name__ == "__main__":
-    from app import store
-
-    logs = store.load_logs()
-    raw = store.load_anomalies(logs)
-    print(json.dumps(evaluate_ensemble_consensus(raw, logs), indent=2))

@@ -8,6 +8,9 @@
   "output_dir": "data/processed",
   "enable_triage_agent": true,
   "triage_model": "qwen3:4b",
+  "reasoning_model": "qwen3:8b",
+  "embedding_model": "nomic-embed-text:latest",
   "ollama_base_url": "http://localhost:11434",
-  "max_triage_incidents": 10
+  "max_triage_incidents": 10,
+  "max_upload_mb": 50
 }

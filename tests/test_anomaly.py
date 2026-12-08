@@ -802,6 +802,56 @@ def test_phase8_fastapi_endpoints_with_generated_anomalies() -> None:
     assert empty_q.json()["anomalies"] == []
 
 
+def test_gradual_drift_catches_slow_latency_leak_without_flat_false_positives() -> None:
+    from agents.anomaly_agent import calculate_gradual_drift, combine_detection_results
+
+    start = pd.Timestamp("2026-12-07T10:00:00Z")
+    rng = np.random.default_rng(7)
+    flat_rows = [
+        {
+            "dataset_id": "SYNTH_DRIFT",
+            "window_start": start + pd.Timedelta(minutes=i),
+            "service": "payment-api",
+            "log_volume": 40,
+            "error_rate": 0.01,
+            "warning_rate": 0.02,
+            "avg_latency": float(200.0 + rng.normal(0.0, 4.0)),
+            "template_rarity": 0.05,
+        }
+        for i in range(25)
+    ]
+    flat_df = calculate_gradual_drift(pd.DataFrame(flat_rows))
+    assert not bool(flat_df["drift_flag"].any())
+
+    ramp_rows = flat_rows[:12] + [
+        {
+            "dataset_id": "SYNTH_DRIFT",
+            "window_start": start + pd.Timedelta(minutes=12 + j),
+            "service": "payment-api",
+            "log_volume": 40,
+            "error_rate": 0.01,
+            "warning_rate": 0.02,
+            "avg_latency": float(205.0 + j * 8.0),
+            "template_rarity": 0.05,
+        }
+        for j in range(12)
+    ]
+    ramp_df = calculate_gradual_drift(pd.DataFrame(ramp_rows))
+    assert bool(ramp_df["drift_flag"].iloc[-1])
+    assert "avg_latency" in ramp_df["drift_metrics"].iloc[-1]
+
+    # Verify combine_detection_results emits DRIFT_ANOMALY when only drift_flag is True
+    ramp_df["rolling_z_flag"] = False
+    ramp_df["rolling_z_max"] = 1.2
+    ramp_df["rolling_z_triggers"] = [[] for _ in range(len(ramp_df))]
+    ramp_df["rolling_z_metrics"] = [[] for _ in range(len(ramp_df))]
+    ramp_df["iso_flag"] = False
+    ramp_df["iso_score"] = 0.2
+    combined = combine_detection_results(ramp_df)
+    assert "DRIFT_ANOMALY" in set(combined["detection_type"])
+
+
+
 
 
 

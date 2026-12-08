@@ -90,8 +90,9 @@ def parse_all_datasets(
     output_dir: Path,
     *,
     write_outputs: bool = True,
+    include_json: bool = False,
 ) -> list[dict[str, Any]]:
-    """Parse all discovered datasets, optionally writing Parquet and summary JSON."""
+    """Parse all discovered datasets into partitioned Parquet (and optional JSON)."""
     targets = discover_log_files(input_dir)
     if not targets:
         raise FileNotFoundError(f"No dataset .log files found under {input_dir}")
@@ -109,10 +110,11 @@ def parse_all_datasets(
         if write_outputs:
             per_ds_path = parsed_dir / f"{dataset_id}_clean.parquet"
             save_canonical_parquet(df, per_ds_path)
-            per_ds_json = json_dir / f"{dataset_id}_clean.json"
-            save_canonical_json(df, per_ds_json, indent=2)
             summary["parquet_path"] = str(per_ds_path.relative_to(PROJECT_ROOT)).replace("\\", "/")
-            summary["json_path"] = str(per_ds_json.relative_to(PROJECT_ROOT)).replace("\\", "/")
+            if include_json:
+                per_ds_json = json_dir / f"{dataset_id}_clean.json"
+                save_canonical_json(df, per_ds_json, indent=2)
+                summary["json_path"] = str(per_ds_json.relative_to(PROJECT_ROOT)).replace("\\", "/")
             all_frames.append(df)
 
         summaries.append(summary)
@@ -121,24 +123,21 @@ def parse_all_datasets(
         combined = pd.concat(all_frames, ignore_index=True)
         combined_path = output_dir / "all_datasets_clean.parquet"
         save_canonical_parquet(combined, combined_path)
-        combined_json = output_dir / "all_datasets_clean.json"
-        save_canonical_json(combined, combined_json, indent=None)
+
+        manifest: dict[str, Any] = {
+            "total_datasets": len(summaries),
+            "total_rows": int(len(combined)),
+            "combined_parquet": str(combined_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
+            "datasets": summaries,
+        }
+        if include_json:
+            combined_json = output_dir / "all_datasets_clean.json"
+            save_canonical_json(combined, combined_json, indent=None)
+            manifest["combined_json"] = str(combined_json.relative_to(PROJECT_ROOT)).replace("\\", "/")
 
         summary_path = output_dir / "parse_summary.json"
         summary_path.parent.mkdir(parents=True, exist_ok=True)
-        summary_path.write_text(
-            json.dumps(
-                {
-                    "total_datasets": len(summaries),
-                    "total_rows": int(len(combined)),
-                    "combined_parquet": str(combined_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
-                    "combined_json": str(combined_json.relative_to(PROJECT_ROOT)).replace("\\", "/"),
-                    "datasets": summaries,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+        summary_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     return summaries
 
@@ -162,12 +161,18 @@ def main() -> None:
         action="store_true",
         help="Inspect and parse without writing files to data/processed.",
     )
+    parser.add_argument(
+        "--include-json",
+        action="store_true",
+        help="Also emit legacy JSON exports under data/processed/json/ (disabled by default).",
+    )
     args = parser.parse_args()
 
     summaries = parse_all_datasets(
         args.input_dir,
         args.output_dir,
         write_outputs=not args.dry_run,
+        include_json=args.include_json,
     )
     for item in summaries:
         print(

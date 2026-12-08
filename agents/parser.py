@@ -1463,10 +1463,8 @@ def parse_logs(
     return pd.concat(chunks, ignore_index=True)
 
 
-def save_canonical_parquet(df: pd.DataFrame, output_path: str | Path) -> Path:
-    """Persist canonical logs DataFrame to Parquet safely (JSON-encoding attributes)."""
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _prepare_parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """JSON-encode ``attributes`` dicts so PyArrow writes a stable string column."""
     out_df = df.copy()
     if "attributes" in out_df.columns:
         out_df["attributes"] = out_df["attributes"].apply(
@@ -1474,6 +1472,83 @@ def save_canonical_parquet(df: pd.DataFrame, output_path: str | Path) -> Path:
             if isinstance(x, dict)
             else (x if isinstance(x, str) else "{}")
         ).astype("string")
+    return out_df
+
+
+def parse_logs_to_parquet(
+    input_file: str | Path,
+    output_path: str | Path,
+    dataset_id: Optional[str] = None,
+    *,
+    chunk_size: int = 5000,
+    use_drain3: bool = True,
+    default_year: Optional[int] = None,
+    infer_missing_year: bool = True,
+    max_lines: Optional[int] = None,
+) -> dict[str, Any]:
+    """Stream-parse a log file directly to Parquet in ``O(chunk_size)`` memory."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    out_path = Path(output_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    writer: Optional[pq.ParquetWriter] = None
+    total_rows = 0
+    resolved_ds = dataset_id
+    services: set[str] = set()
+    min_ts: Optional[pd.Timestamp] = None
+    max_ts: Optional[pd.Timestamp] = None
+
+    try:
+        for chunk in iter_parse_logs(
+            input_file,
+            dataset_id=dataset_id,
+            chunk_size=chunk_size,
+            use_drain3=use_drain3,
+            default_year=default_year,
+            infer_missing_year=infer_missing_year,
+            max_lines=max_lines,
+        ):
+            if chunk.empty:
+                continue
+            if resolved_ds is None and not chunk["dataset_id"].dropna().empty:
+                resolved_ds = str(chunk["dataset_id"].dropna().iloc[0])
+            services.update(str(s) for s in chunk["service"].dropna().unique())
+            valid_ts = chunk["timestamp"].dropna()
+            if not valid_ts.empty:
+                c_min, c_max = valid_ts.min(), valid_ts.max()
+                min_ts = c_min if min_ts is None or c_min < min_ts else min_ts
+                max_ts = c_max if max_ts is None or c_max > max_ts else max_ts
+
+            pq_chunk = _prepare_parquet_frame(chunk)
+            table = pa.Table.from_pandas(pq_chunk, preserve_index=False)
+            if writer is None:
+                writer = pq.ParquetWriter(out_path, table.schema, compression="snappy")
+            writer.write_table(table)
+            total_rows += len(chunk)
+    finally:
+        if writer is not None:
+            writer.close()
+
+    if total_rows == 0:
+        save_canonical_parquet(empty_canonical_dataframe(), out_path)
+
+    return {
+        "dataset_id": resolved_ds or Path(input_file).stem.split("_")[0],
+        "output_path": str(out_path),
+        "row_count": total_rows,
+        "services": sorted(services),
+        "min_timestamp": min_ts.isoformat() if min_ts is not None else None,
+        "max_timestamp": max_ts.isoformat() if max_ts is not None else None,
+    }
+
+
+def save_canonical_parquet(df: pd.DataFrame, output_path: str | Path) -> Path:
+    """Persist canonical logs DataFrame to Parquet safely (JSON-encoding attributes)."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out_df = _prepare_parquet_frame(df)
     out_df.to_parquet(path, index=False)
     return path
 

@@ -163,3 +163,74 @@ def test_run_pipeline_calls_member3_anomaly_detection_and_triage(tmp_path: Path)
     assert result.total_anomalies >= 1
     assert result.triage_summary["agent_framework"] == "langgraph"
     assert result.anomalies[0].model_dump()["triage"]["source"] == "heuristic_fallback"
+
+
+def test_parse_logs_to_parquet_streams_chunks(tmp_path: Path) -> None:
+    from agents.parser import parse_logs_to_parquet
+
+    log_file = tmp_path / "OpenStack_stream.log"
+    lines = [
+        f"nova-api.log.1.2017-05-16_13:53:08 2017-05-16 00:0{i % 9}:01.100 2931 INFO nova.osapi_compute.wsgi.server [req-{i}] 10.11.10.1 \"GET /v2/servers HTTP/1.1\" status: 200 len: 120 time: 0.123"
+        for i in range(15)
+    ]
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    out_pq = tmp_path / "stream_clean.parquet"
+    stats = parse_logs_to_parquet(log_file, out_pq, chunk_size=5, use_drain3=False)
+    assert out_pq.exists()
+    assert stats["row_count"] == 15
+    df = pd.read_parquet(out_pq)
+    assert len(df) == 15
+    assert "raw_msg" in df.columns
+
+
+def test_duckdb_store_query_logs_pagination_and_dataset_isolation(tmp_path: Path, monkeypatch) -> None:
+    from app import store
+    from core import config as cfg
+
+    parsed_dir = tmp_path / "parsed"
+    parsed_dir.mkdir()
+    monkeypatch.setattr(cfg, "PARSED_PARQUET_DIR", parsed_dir)
+    monkeypatch.setattr(cfg, "CLEAN_LOGS_PATH", tmp_path / "missing_clean.parquet")
+
+    df_a = pd.DataFrame(
+        {
+            "line_id": [1, 2, 3],
+            "timestamp": pd.to_datetime(["2026-12-08T00:00:00Z", "2026-12-08T00:01:00Z", "2026-12-08T00:02:00Z"]),
+            "service": ["nova-api", "nova-api", "nova-compute"],
+            "host": ["h1", "h1", "h2"],
+            "level": ["INFO", "ERROR", "ERROR"],
+            "template_id": ["T1", "T2", "T2"],
+            "template": ["ok", "fail", "fail"],
+            "latency": [10.0, 20.0, 30.0],
+            "raw_msg": ["ok", "fail one", "fail two"],
+            "dataset_id": ["ds_a", "ds_a", "ds_a"],
+        }
+    )
+    df_b = df_a.copy()
+    df_b["dataset_id"] = "ds_b"
+    df_b["raw_msg"] = ["b_ok", "b_fail", "b_fail2"]
+    df_a.to_parquet(parsed_dir / "ds_a_clean.parquet", index=False)
+    df_b.to_parquet(parsed_dir / "ds_b_clean.parquet", index=False)
+
+    total, page = store.query_logs(dataset_id="ds_a", level="ERROR", limit=1, offset=1)
+    assert total == 2
+    assert len(page) == 1
+    assert page.iloc[0]["raw_msg"] == "fail two"
+    assert set(store.list_processed_datasets()) == {"ds_a", "ds_b"}
+
+
+def test_upload_rejects_oversized_payload_with_413(tmp_path: Path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+    from app.app import app
+    from core import config as cfg
+
+    monkeypatch.setattr(cfg, "RAW_DIR", tmp_path / "raw")
+    monkeypatch.setattr(cfg, "MAX_UPLOAD_BYTES", 128)
+    client = TestClient(app)
+    resp = client.post(
+        "/api/upload",
+        files={"file": ("big.log", b"x" * 512, "text/plain")},
+    )
+    assert resp.status_code == 413
+

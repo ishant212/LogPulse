@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
+import duckdb
 import numpy as np
 import pandas as pd
 
@@ -102,13 +104,189 @@ def _mock_anomalies(logs: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 # ------------------------------------------------------------------ loaders
-def is_mock() -> bool:
-    return not cfg.CLEAN_LOGS_PATH.exists()
+def _sanitize_dataset_id(dataset_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", dataset_id.strip())
 
 
-def load_logs() -> pd.DataFrame:
+def _parquet_sources(dataset_id: Optional[str] = None) -> list[str]:
+    """Return Parquet file paths matching an optional dataset_id."""
+    if dataset_id:
+        safe_id = _sanitize_dataset_id(dataset_id)
+        ds_file = cfg.PARSED_PARQUET_DIR / f"{safe_id}_clean.parquet"
+        if ds_file.exists():
+            return [str(ds_file)]
     if cfg.CLEAN_LOGS_PATH.exists():
-        df = _cached(cfg.CLEAN_LOGS_PATH, pd.read_parquet)
+        return [str(cfg.CLEAN_LOGS_PATH)]
+    if cfg.PARSED_PARQUET_DIR.exists():
+        files = sorted(str(p) for p in cfg.PARSED_PARQUET_DIR.glob("*.parquet"))
+        if files:
+            return files
+    return []
+
+
+def list_processed_datasets() -> list[str]:
+    """List available dataset IDs from partitioned Parquet files."""
+    if not cfg.PARSED_PARQUET_DIR.exists():
+        return []
+    return sorted(p.stem.removesuffix("_clean") for p in cfg.PARSED_PARQUET_DIR.glob("*_clean.parquet"))
+
+
+def is_mock() -> bool:
+    return len(_parquet_sources()) == 0
+
+
+def _open_logs_relation(con: duckdb.DuckDBPyConnection, dataset_id: Optional[str] = None) -> tuple[str, list[Any]]:
+    """Register or reference the log table in DuckDB without loading full logs into pandas."""
+    sources = _parquet_sources(dataset_id)
+    if sources:
+        # DuckDB read_parquet with list of paths & union_by_name=true for schema resilience
+        placeholders = ", ".join("?" for _ in sources)
+        return f"read_parquet([{placeholders}], union_by_name=true)", list(sources)
+    if cfg.USE_MOCK_FALLBACK:
+        if "mock_logs" not in _cache:
+            _cache["mock_logs"] = (0, _mock_logs())
+        con.register("mock_logs_tbl", _cache["mock_logs"][1])
+        return "mock_logs_tbl", []
+    return "", []
+
+
+def query_logs(
+    *,
+    q: Optional[str] = None,
+    level: Optional[str] = None,
+    service: Optional[str] = None,
+    template_id: Optional[str] = None,
+    dataset_id: Optional[str] = None,
+    limit: int = 200,
+    offset: int = 0,
+) -> tuple[int, pd.DataFrame]:
+    """Query logs via DuckDB column-pruned SQL with predicate pushdown and pagination."""
+    con = duckdb.connect(database=":memory:")
+    try:
+        rel_sql, rel_params = _open_logs_relation(con, dataset_id=dataset_id)
+        if not rel_sql:
+            return 0, pd.DataFrame()
+
+        cols_info = con.execute(f"DESCRIBE SELECT * FROM {rel_sql}", rel_params).fetchall()
+        available_cols = {row[0] for row in cols_info}
+
+        where_clauses: list[str] = []
+        where_params: list[Any] = []
+        if dataset_id and "dataset_id" in available_cols:
+            where_clauses.append("CAST(dataset_id AS VARCHAR) = ?")
+            where_params.append(dataset_id)
+        if q and "raw_msg" in available_cols:
+            where_clauses.append("CONTAINS(LOWER(COALESCE(CAST(raw_msg AS VARCHAR), '')), ?)")
+            where_params.append(q.lower())
+        if level and "level" in available_cols:
+            where_clauses.append("UPPER(COALESCE(CAST(level AS VARCHAR), '')) = ?")
+            where_params.append(level.upper())
+        if service and "service" in available_cols:
+            where_clauses.append("CAST(service AS VARCHAR) = ?")
+            where_params.append(service)
+        if template_id and "template_id" in available_cols:
+            where_clauses.append("CAST(template_id AS VARCHAR) = ?")
+            where_params.append(str(template_id))
+
+        where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+        total_row = con.execute(
+            f"SELECT COUNT(*) FROM {rel_sql}{where_sql}",
+            rel_params + where_params,
+        ).fetchone()
+        total = int(total_row[0]) if total_row else 0
+        if total == 0:
+            return 0, pd.DataFrame()
+
+        wanted = [
+            c
+            for c in ("line_id", "timestamp", "service", "host", "level", "template_id", "template", "latency", "raw_msg", "dataset_id")
+            if c in available_cols
+        ]
+        select_cols = ", ".join(wanted) if wanted else "*"
+        order_sql = " ORDER BY timestamp" if "timestamp" in available_cols else ""
+        page_df = con.execute(
+            f"SELECT {select_cols} FROM {rel_sql}{where_sql}{order_sql} LIMIT ? OFFSET ?",
+            rel_params + where_params + [int(limit), int(offset)],
+        ).df()
+        if "timestamp" in page_df.columns:
+            page_df["timestamp"] = pd.to_datetime(page_df["timestamp"], utc=True, errors="coerce")
+        return total, page_df
+    finally:
+        con.close()
+
+
+def query_overview_stats(
+    *,
+    dataset_id: Optional[str] = None,
+    top_templates: int = 10,
+) -> dict[str, Any]:
+    """Compute overview aggregations in DuckDB without loading raw logs into pandas RAM."""
+    con = duckdb.connect(database=":memory:")
+    try:
+        rel_sql, rel_params = _open_logs_relation(con, dataset_id=dataset_id)
+        if not rel_sql:
+            return {"empty": True}
+
+        cols_info = con.execute(f"DESCRIBE SELECT * FROM {rel_sql}", rel_params).fetchall()
+        available_cols = {row[0] for row in cols_info}
+
+        where_sql = ""
+        where_params: list[Any] = []
+        if dataset_id and "dataset_id" in available_cols:
+            where_sql = " WHERE CAST(dataset_id AS VARCHAR) = ?"
+            where_params.append(dataset_id)
+
+        summary = con.execute(
+            f"SELECT COUNT(*) AS total, MIN(timestamp) AS ts_min, MAX(timestamp) AS ts_max FROM {rel_sql}{where_sql}",
+            rel_params + where_params,
+        ).fetchone()
+        total_logs = int(summary[0]) if summary else 0
+        if total_logs == 0:
+            return {"empty": True}
+
+        ts_min = pd.to_datetime(summary[1], utc=True, errors="coerce") if summary[1] is not None else None
+        ts_max = pd.to_datetime(summary[2], utc=True, errors="coerce") if summary[2] is not None else None
+
+        svc_rows = con.execute(
+            f"SELECT COALESCE(CAST(service AS VARCHAR), 'unknown') AS svc, COUNT(*) AS cnt FROM {rel_sql}{where_sql} GROUP BY 1 ORDER BY cnt DESC",
+            rel_params + where_params,
+        ).fetchall()
+        lvl_rows = con.execute(
+            f"SELECT COALESCE(CAST(level AS VARCHAR), 'INFO') AS lvl, COUNT(*) AS cnt FROM {rel_sql}{where_sql} GROUP BY 1 ORDER BY cnt DESC",
+            rel_params + where_params,
+        ).fetchall()
+        tmpl_df = con.execute(
+            f"SELECT CAST(template_id AS VARCHAR) AS template_id, CAST(template AS VARCHAR) AS template, COUNT(*) AS count "
+            f"FROM {rel_sql}{where_sql} GROUP BY 1, 2 ORDER BY count DESC LIMIT ?",
+            rel_params + where_params + [int(top_templates)],
+        ).df()
+        if not tmpl_df.empty:
+            tmpl_df["share"] = tmpl_df["count"] / float(total_logs)
+
+        levels = {str(r[0]): int(r[1]) for r in lvl_rows}
+        error_count = sum(levels.get(k, 0) for k in ("ERROR", "CRITICAL", "FATAL"))
+        return {
+            "empty": False,
+            "total_logs": total_logs,
+            "time_range": {
+                "start": ts_min.isoformat() if ts_min is not None and pd.notna(ts_min) else None,
+                "end": ts_max.isoformat() if ts_max is not None and pd.notna(ts_max) else None,
+            },
+            "services": [(str(r[0]), int(r[1])) for r in svc_rows],
+            "levels": levels,
+            "error_count": error_count,
+            "templates": to_records(tmpl_df) if not tmpl_df.empty else [],
+        }
+    finally:
+        con.close()
+
+
+def load_logs(columns: Optional[list[str]] = None) -> pd.DataFrame:
+    if cfg.CLEAN_LOGS_PATH.exists():
+        if columns:
+            df = pd.read_parquet(cfg.CLEAN_LOGS_PATH, columns=columns)
+        else:
+            df = _cached(cfg.CLEAN_LOGS_PATH, pd.read_parquet)
     elif cfg.USE_MOCK_FALLBACK:
         if "mock_logs" not in _cache:
             _cache["mock_logs"] = (0, _mock_logs())
@@ -116,18 +294,23 @@ def load_logs() -> pd.DataFrame:
     else:
         return pd.DataFrame()
     df = df.copy()
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, errors="coerce")
+    if "timestamp" in df.columns:
+        df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, errors="coerce")
     return df
 
 
-def load_windows(logs: pd.DataFrame) -> pd.DataFrame:
+def load_windows(logs: Optional[pd.DataFrame] = None, dataset_id: Optional[str] = None) -> pd.DataFrame:
     if cfg.WINDOW_FEATURES_PATH.exists():
         w = _cached(cfg.WINDOW_FEATURES_PATH, pd.read_parquet).copy()
+        if dataset_id and "dataset_id" in w.columns:
+            w = w[w["dataset_id"].astype(str) == dataset_id]
         tcol = next((c for c in ("window_start", "timestamp") if c in w.columns), None)
         if tcol:
             w = w.rename(columns={tcol: "timestamp"})
             w["timestamp"] = pd.to_datetime(w["timestamp"], utc=True, errors="coerce")
             return w
+    if logs is None:
+        logs = load_logs(columns=["timestamp", "level", "template_id", "latency"])
     if logs.empty:
         return pd.DataFrame()
     df = logs.dropna(subset=["timestamp"]).copy()
@@ -155,13 +338,18 @@ def load_baseline(windows: pd.DataFrame) -> dict[str, Any]:
     return {"available_metrics": metrics, "baseline": stats}
 
 
-def load_anomalies(logs: pd.DataFrame) -> list[dict[str, Any]]:
+def load_anomalies(logs: Optional[pd.DataFrame] = None, dataset_id: Optional[str] = None) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
     if cfg.ANOMALIES_PATH.exists():
-        data = _cached(cfg.ANOMALIES_PATH, lambda p: json.loads(p.read_text()))
-        return data["anomalies"] if isinstance(data, dict) and "anomalies" in data else data
-    if cfg.USE_MOCK_FALLBACK and not logs.empty:
-        return _mock_anomalies(logs)
-    return []
+        data = _cached(cfg.ANOMALIES_PATH, lambda p: json.loads(p.read_text(encoding="utf-8")))
+        items = data["anomalies"] if isinstance(data, dict) and "anomalies" in data else data
+    elif cfg.USE_MOCK_FALLBACK:
+        mock_src = logs if logs is not None else load_logs()
+        if not mock_src.empty:
+            items = _mock_anomalies(mock_src)
+    if dataset_id:
+        items = [a for a in items if (a.get("dataset_id") or a.get("dataset")) == dataset_id]
+    return items
 
 
 def load_aliases() -> dict[str, str]:
