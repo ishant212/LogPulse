@@ -34,7 +34,7 @@ export const api = {
     return request(`/api/logs?${params.toString()}`);
   },
   anomalies: (profile = "raw") =>
-    request(`/api/anomalies?profile=${encodeURIComponent(profile)}`),
+    request(`/api/anomalies?profile=${encodeURIComponent(profile)}&limit=1000`),
   triageIncident: (incidentId, profile = "raw") =>
     request(
       `/api/anomalies/${encodeURIComponent(incidentId)}/triage?profile=${encodeURIComponent(profile)}`,

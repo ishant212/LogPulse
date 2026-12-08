@@ -38,7 +38,8 @@ _SYSTEM_PROMPT = (
     "codes, or log lines not present in the input. Always pick the most specific "
     "failure category from the allowed list, and write concise, evidence-citing "
     "text for root_cause, impact, and 2-3 concrete recommended_actions. Never write "
-    "'unknown', 'N/A', or 'none'."
+    "'unknown', 'N/A', or 'none'. Codes such as E12 are log template IDs, not "
+    "error codes. Choose the category from what the messages themselves say."
 )
 
 _ANSI_CTRL_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")

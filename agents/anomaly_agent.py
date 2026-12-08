@@ -670,12 +670,18 @@ def calculate_gradual_drift(
     slope_window: int = 5,
     min_baseline_windows: int = 8,
     min_r2: float = 0.75,
+    max_gap: str = "30min",
+    rebaseline_after: int = 30,
     metric_directions: Optional[Mapping[str, Literal["high", "low", "both"]]] = None,
 ) -> pd.DataFrame:
     """Layer 1b: Causal gradual-drift detection (EWMA + one-sided CUSUM + OLS slope).
 
     Catches slow-burn degradations (memory leaks, creeping latency, rising warning
     rates) that chase a short rolling mean and never cross a single-window Z >= 3.0.
+
+    A silence longer than ``max_gap`` restarts the baseline (creeping change only
+    means something across neighbouring windows), and a shift still flagged after
+    ``rebaseline_after`` windows becomes part of the baseline.
     """
     work = _normalize_features_df(df) if not df.empty else df.copy()
     work["drift_flag"] = False
@@ -701,6 +707,8 @@ def calculate_gradual_drift(
         n = len(ordered)
         if n < min_baseline_windows + 2:
             continue
+        times = list(pd.to_datetime(ordered["window_start"], utc=True))
+        gap_limit = pd.Timedelta(max_gap)
 
         svc_flags = np.zeros(n, dtype=bool)
         svc_scores = np.zeros(n, dtype="float64")
@@ -716,11 +724,17 @@ def calculate_gradual_drift(
             alpha = 2.0 / (ewma_span + 1.0)
             ewma_val: Optional[float] = None
             is_rate = "rate" in feat
+            flagged_run = 0
+            previous_time = None
 
             for i in range(n):
                 val = arr[i]
                 if not np.isfinite(val):
                     continue
+
+                if previous_time is not None and times[i] - previous_time > gap_limit:
+                    cusum, valid_history, normal_history, ewma_val, flagged_run = 0.0, [], [], None, 0
+                previous_time = times[i]
 
                 if len(normal_history) < min_baseline_windows:
                     valid_history.append(float(val))
@@ -788,7 +802,11 @@ def calculate_gradual_drift(
                     if slope_hit:
                         parts.append(f"slope={slope_val:+.3f}/win (R2={r2_val:.2f})")
                     svc_triggers[i].append(f"Gradual drift on {feat}: {', '.join(parts)}")
+                    flagged_run += 1
+                    if flagged_run > rebaseline_after:
+                        normal_history.append(float(val))
                 else:
+                    flagged_run = 0
                     normal_history.append(float(val))
 
                 valid_history.append(float(val))
